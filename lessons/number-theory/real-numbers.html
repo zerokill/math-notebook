@@ -1,0 +1,410 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The real numbers: filling the gaps · Math Notebook</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>∑</text></svg>">
+<link rel="stylesheet" href="../../assets/css/site.css">
+<script src="../../catalog.js"></script>
+<script src="../../assets/js/expr.js"></script>
+<script src="../../assets/js/site.js"></script>
+<script src="../../assets/js/plot.js"></script>
+</head>
+<body data-lesson="real-numbers">
+<article class="lesson">
+
+<p>Every limit in analysis, every “this series converges”, and every iterative algorithm that settles down silently
+relies on one property of the real numbers: they have <strong>no holes</strong>. The rational numbers do have holes, and
+lots of them. This lesson makes “no holes” precise in two equivalent ways (Cauchy sequences and least upper bounds),
+sketches how $\mathbb{R}$ is actually built from $\mathbb{Q}$, and shows what the property buys you: bisection works,
+monotone sequences converge, and every infinite decimal means a number.</p>
+
+<!-- ============================================================ -->
+<h2 id="holes">ℚ has holes</h2>
+
+<p>Recall the classic: $\sqrt2$ is not a fraction. (The full proof is in <em>Irrational numbers</em>; the short version:
+if $\sqrt2 = p/q$ in lowest terms, then $p^2 = 2q^2$ makes $p$ even, then $q$ even, contradicting “lowest terms”.)</p>
+
+<p>Yet you can get as close to $\sqrt2$ as you like <em>using only fractions</em>. Newton’s method for $x^2 = 2$
+(the Babylonians already knew it) is $x_{n+1} = \frac12\left(x_n + \frac{2}{x_n}\right)$, and starting at $x_0 = 1$ every
+step stays rational:</p>
+<table class="plain">
+  <tr><th>$n$</th><th>$x_n$</th><th>decimal</th><th>$x_n^2 - 2$</th></tr>
+  <tr><td>0</td><td>$1$</td><td>1</td><td>−1</td></tr>
+  <tr><td>1</td><td>$\frac32$</td><td>1.5</td><td>0.25</td></tr>
+  <tr><td>2</td><td>$\frac{17}{12}$</td><td>1.41666…</td><td>0.0069</td></tr>
+  <tr><td>3</td><td>$\frac{577}{408}$</td><td>1.4142156…</td><td>0.000006</td></tr>
+  <tr><td>4</td><td>$\frac{665857}{470832}$</td><td>1.41421356237469…</td><td>$4.5\times10^{-12}$</td></tr>
+</table>
+<p>The terms crowd together ever more tightly, so they are clearly heading <em>somewhere</em>. But that somewhere is not in $\mathbb{Q}$.
+Inside the rationals, this sequence has nowhere to land: there is a hole exactly where $\sqrt2$ should be.</p>
+
+<div class="quiz" id="q-babylon-next" data-answer="577/408">
+  <p>Check the table: compute $x_3 = \frac12\left(\frac{17}{12} + \frac{2}{17/12}\right)$ as a fraction.</p>
+  <div class="hint"><p>$\frac{2}{17/12} = \frac{24}{17}$. Now add $\frac{17}{12} + \frac{24}{17}$ over the common denominator $204$.</p></div>
+  <div class="explain"><p>$\frac{17}{12} + \frac{24}{17} = \frac{289 + 288}{204} = \frac{577}{204}$, and halving gives $\frac{577}{408}$.
+  Check: $577^2 = 332929$ and $2\cdot 408^2 = 332928$. Off by one, which is why it is so close and yet never equal.</p></div>
+</div>
+
+<div class="predict" id="pr-dense-gaps">
+  <p>Between any two different rationals there is always another one (their average). So between any two rationals
+  there are infinitely many. Does that mean $\mathbb{Q}$ has no gaps?</p>
+  <ol class="choices">
+    <li>Yes: if they are packed that densely, there is no room for gaps.</li>
+    <li data-correct>No: $\mathbb{Q}$ is dense <em>and</em> full of gaps, like the one at $\sqrt2$.</li>
+    <li>There are gaps, but only finitely many (at square roots).</li>
+  </ol>
+  <div class="reveal">
+    <p><strong>Dense is not the same as complete.</strong> Zoom into the number line around $\sqrt2$: at every zoom level there are
+    rationals nearby (each dot is a fraction $p/q$, plotted at height $\log_{10} q$), but none lands on the dashed line.
+    Zooming in only works if you allow bigger denominators.</p>
+    <figure class="fig">
+      <div class="fig-controls">
+        <label>zoom <input type="range" id="zoom-z" min="0" max="6" step="0.1" value="0"></label><output for="zoom-z"></output>
+      </div>
+      <canvas id="zoom-canvas" style="height:300px"></canvas>
+      <div class="readout" id="zoom-readout"></div>
+      <figcaption>Fractions $p/q$ in a window around $\sqrt2$ (dashed), with height $\log_{10} q$. The gap never closes.</figcaption>
+    </figure>
+    <p>And the gaps are not rare: $\sqrt3$, $\sqrt[3]{2}$, $\pi$, $e$, $\log 3$… In <em>Infinity: countable and uncountable</em> you will see
+    that, in a precise sense, almost every point of the line is a gap of $\mathbb{Q}$.</p>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="no-holes">Two ways to say “no holes”</h2>
+
+<h3>Cauchy sequences: settling down without knowing where</h3>
+
+<p>The Newton sequence above has a property you can check <em>without knowing the answer</em>: its terms get arbitrarily close to each other.</p>
+
+<div class="box def" data-title="(Cauchy sequence)">
+  <p>A sequence $(x_n)$ is <strong>Cauchy</strong> if for every tolerance $\varepsilon &gt; 0$ there is an index $N$ such that
+  $$|x_m - x_n| &lt; \varepsilon \quad\text{for all } m, n \ge N.$$
+  In words: from some point on, <em>all</em> later terms are within $\varepsilon$ of each other.</p>
+</div>
+
+<div class="box def" data-title="(complete)">
+  <p>A number system is <strong>complete</strong> if every Cauchy sequence in it converges to a limit <em>in it</em>.</p>
+</div>
+
+<p>So the Newton sequence is a Cauchy sequence of rationals with no rational limit, and $\mathbb{Q}$ is <strong>not complete</strong>.
+The real numbers are designed to be exactly the fix.</p>
+
+<div class="box eng" data-title="(stopping criteria)">
+  <p>Every iterative solver you have written stops when $|x_{n+1} - x_n| &lt; \text{tol}$. That tests whether the iteration is
+  <em>settling</em>, the Cauchy idea, because the true answer is unknown. Completeness is the promise that something is
+  actually there to settle on. But note the definition says <em>all</em> later terms, not just consecutive ones: the harmonic sums
+  $H_n = 1 + \frac12 + \cdots + \frac1n$ take ever smaller steps $\frac1{n+1}$ and still grow without bound. In single-precision
+  floating point they even appear to converge: the sum stops changing at $n = 2^{21} = 2\,097\,152$, stuck at about $15.40$.
+  A small step is not a proof of convergence.</p>
+</div>
+
+<div class="quiz" id="q-harmonic-cauchy">
+  <p>The harmonic sums $H_n$ have steps $H_{n+1} - H_n = \frac{1}{n+1} \to 0$. Are they a Cauchy sequence?</p>
+  <ol class="choices">
+    <li data-why="Consecutive steps shrinking is not enough: Cauchy is about <em>all</em> pairs $m, n \ge N$.">Yes, because the steps tend to $0$.</li>
+    <li data-correct>No: $H_{2n} - H_n \ge \frac12$ for every $n$, so far-apart terms never get close.</li>
+    <li data-why="They are not bounded: they grow like $\ln n$. (And bounded alone would not make a sequence Cauchy either.)">Yes, because they are bounded.</li>
+  </ol>
+  <div class="explain"><p>$H_{2n} - H_n = \frac1{n+1} + \cdots + \frac1{2n}$: that is $n$ terms, each at least $\frac1{2n}$, so the total is at least $\frac12$.
+  Since that is true for every $n$, no $N$ works for $\varepsilon = \frac12$.</p></div>
+</div>
+
+<h3>Least upper bounds: the edge of a set</h3>
+
+<p>The second formulation looks at sets instead of sequences.</p>
+
+<div class="box def" data-title="(supremum)">
+  <p>An <strong>upper bound</strong> of a set $S$ is a number $u$ with $s \le u$ for all $s \in S$. The <strong>least upper bound</strong>
+  or <strong>supremum</strong> $\sup S$ is an upper bound that is smaller than every other upper bound.
+  It need not be an element of $S$.</p>
+</div>
+
+<div class="quiz" id="q-sup-simple" data-answer="1">
+  <p>What is $\sup\{1 - \tfrac1n : n = 1, 2, 3, \dots\}$?</p>
+  <div class="explain"><p>$1$. Every element is below $1$, and any smaller number $1 - \varepsilon$ is beaten by $1 - \frac1n$ once $\frac1n &lt; \varepsilon$.
+  Note that $1$ itself is not in the set: a supremum is the edge, not necessarily a member.</p></div>
+</div>
+
+<p>Now take $S = \{x \in \mathbb{Q} : x &gt; 0,\ x^2 &lt; 2\}$. It has plenty of rational upper bounds: $\frac32$, $\frac{17}{12}$, $\frac{577}{408}$, and so on.
+But it has no <em>least</em> one in $\mathbb{Q}$: whatever rational upper bound you pick, Newton’s step produces a smaller one (Problem 1).
+The edge of the set is exactly at the hole.</p>
+
+<div class="box thm" data-title="(least-upper-bound property)">
+  <p>In $\mathbb{R}$, every non-empty set that is bounded above has a least upper bound.</p>
+  <p>For ordered number systems like $\mathbb{Q}$ and $\mathbb{R}$, this is equivalent to “every Cauchy sequence converges”
+  (with one small extra ingredient, the Archimedean property: no number is infinitely large).</p>
+</div>
+
+<div class="quiz" id="q-sup-sqrt2" data-answer="sqrt(2)">
+  <p>In $\mathbb{R}$, what is $\sup\{x \in \mathbb{Q} : x &gt; 0,\ x^2 &lt; 2\}$? (Type <code>sqrt(2)</code> or <code>√2</code>.)</p>
+</div>
+
+<div class="problem" id="p-no-least-bound" data-level="2">
+  <p>Show that $S = \{x \in \mathbb{Q} : x &gt; 0,\ x^2 &lt; 2\}$ has no least upper bound <em>in</em> $\mathbb{Q}$.
+  Specifically: if $r$ is a positive rational with $r^2 &gt; 2$, show that
+  $$r' = r - \frac{r^2 - 2}{2r}$$
+  is a rational number with $r' &lt; r$ and $r'^2 &gt; 2$, so $r'$ is a smaller rational upper bound.</p>
+  <div class="hint"><p>Rationality and $r' &lt; r$ are quick: what is the sign of $\frac{r^2-2}{2r}$?</p></div>
+  <div class="hint"><p>For $r'^2$, write $d = \frac{r^2-2}{2r}$ and expand $(r - d)^2 = r^2 - 2rd + d^2$. What is $2rd$?</p></div>
+  <div class="hint"><p>Also explain why the remaining cases are impossible: a rational $r$ with $r^2 = 2$ does not exist, and if $r^2 &lt; 2$ then $r$ is not an upper bound at all.</p></div>
+  <div class="solution">
+    <p><em>Rational and smaller:</em> $r' $ is built from $r$ with $+,-,\times,\div$, so it is rational. Since $r^2 &gt; 2$ and $r &gt; 0$, the correction
+    $d = \frac{r^2-2}{2r}$ is positive, so $r' = r - d &lt; r$.</p>
+    <p><em>Still an upper bound:</em> $2rd = r^2 - 2$, so
+    $$r'^2 = r^2 - 2rd + d^2 = r^2 - (r^2 - 2) + d^2 = 2 + d^2 &gt; 2.$$
+    Also $r' &gt; 0$ (because $r' = \frac{r^2+2}{2r}$). So every $x \in S$ has $x^2 &lt; 2 &lt; r'^2$, hence $x &lt; r'$.</p>
+    <p><em>The other cases:</em> no rational has $r^2 = 2$. If $r^2 &lt; 2$, a slightly larger rational still has square below 2, so $r$ is not an upper bound.
+    Hence every rational upper bound has $r^2 &gt; 2$, and each one can be beaten: no least one exists.</p>
+    <p>Notice $r' = \frac12\left(r + \frac2r\right)$: it is exactly the Newton step from the table. Check with $r = \frac32$: $r' = \frac32 - \frac{1/4}{3} = \frac{17}{12}$ ✓.</p>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="building">Building ℝ from ℚ</h2>
+
+<p>“Just add the missing points” is the idea, but what <em>is</em> a missing point if it is not a fraction? There are two classic answers, and both
+describe a hole entirely in terms of the rationals around it.</p>
+
+<h3>Dedekind cuts: a number is where you cut the line</h3>
+<p>Cut $\mathbb{Q}$ into a left part $A$ and a right part $B$, with everything in $A$ smaller than everything in $B$. Sometimes the cut happens
+<em>at</em> a rational (cut at $\frac12$), and sometimes it happens at a hole:</p>
+$$A = \{x \in \mathbb{Q} : x \le 0 \text{ or } x^2 &lt; 2\}, \qquad B = \{x \in \mathbb{Q} : x &gt; 0 \text{ and } x^2 &gt; 2\}.$$
+<p>$A$ has no largest element and $B$ has no smallest one: the cut falls exactly in a gap. Richard Dedekind (1872) simply <em>defined</em> a real number
+to be such a cut. Order is inclusion of left parts, and addition adds left parts elementwise. With these definitions, the least upper bound of a bounded set
+of cuts is the union of their left parts, so completeness is almost built in.</p>
+
+<h3>Cauchy sequences: a number is a converging process</h3>
+<p>Georg Cantor’s route (also 1872) follows the engineering intuition: a real number is what a Cauchy sequence of rationals is heading towards. Since different
+sequences can head to the same place ($1, 1.4, 1.41, \dots$ and $1, \frac32, \frac{17}{12}, \dots$), we call two Cauchy sequences
+<strong>equivalent</strong> when their difference tends to $0$, and define a real number to be a whole class of equivalent sequences.
+Arithmetic is done term by term.</p>
+
+<div class="box intuition">
+  <p>This is how you already think about a measured quantity: a resistor’s “true” value is the thing an ever-better series of rational
+  measurements converges to. Decimal expansions are one convenient choice of sequence for each real number. That also explains
+  $0.999\ldots = 1$: the sequences $0.9, 0.99, 0.999, \dots$ and $1, 1, 1, \dots$ differ by $10^{-n} \to 0$, so they are the
+  <em>same</em> real number.</p>
+</div>
+
+<div class="quiz" id="q-which-incomplete">
+  <p>With the usual distance $|x - y|$, which of these is <strong>not</strong> complete?</p>
+  <ol class="choices">
+    <li data-why="$\mathbb{R}$ is complete: that is the whole point of this lesson.">$\mathbb{R}$</li>
+    <li data-why="A Cauchy sequence of integers eventually has all terms within $\tfrac12$ of each other, so it is eventually constant and converges. Integers are complete for a boring reason.">$\mathbb{Z}$, the integers</li>
+    <li data-correct>$\mathbb{Q}$, the rationals</li>
+    <li data-why="A Cauchy sequence in $[0,1]$ converges in $\mathbb{R}$, and its limit cannot escape the closed interval.">$[0, 1]$, the closed interval of real numbers</li>
+  </ol>
+  <div class="explain"><p>Only $\mathbb{Q}$ fails: the Newton sequence for $\sqrt2$ is Cauchy with no rational limit. (The <em>open</em> interval $(0,1)$ would also fail:
+  $\frac1n$ is Cauchy, but its limit $0$ is outside.)</p></div>
+</div>
+
+<div class="box thm" data-title="(uniqueness)">
+  <p>Both constructions produce a <strong>complete ordered field</strong>: a number system with $+, -, \times, \div$, a compatible order,
+  and the least-upper-bound property. Up to renaming, there is only one such system. That is why it does not matter which construction you use:
+  “the real numbers” is well defined.</p>
+</div>
+
+<details class="box deep">
+  <summary>Deep dive: complete with respect to which distance?</summary>
+  <p>The Cauchy construction does not care what “distance” means. It only needs a way to say “these rationals are close”. Use the ordinary
+  $|x - y|$ and completing $\mathbb{Q}$ gives $\mathbb{R}$. Use the 2-adic distance from the
+  <a href="../discrete/sums-and-induction.html#two-adic">2-adic interlude</a>, in which $x$ and $y$ are close when $x - y$ is divisible by a high power of 2,
+  and completing $\mathbb{Q}$ gives a completely different number system: the 2-adic numbers $\mathbb{Q}_2$, in which $1 + 2 + 4 + \cdots = -1$ is a genuine limit.</p>
+  <p>Ostrowski’s theorem says these are essentially all the options: $\mathbb{R}$ and one $\mathbb{Q}_p$ for each prime $p$. The real numbers are not “the”
+  completion of $\mathbb{Q}$, just the one that matches our sense of size. The p-adic part of Number theory picks this up.</p>
+</details>
+
+<!-- ============================================================ -->
+<h2 id="consequences">What completeness buys you</h2>
+
+<p>Almost every existence theorem in analysis is completeness in disguise. Three examples.</p>
+
+<h3>Bisection always closes in on something</h3>
+<p>To solve $f(x) = 0$ with $f(a) &lt; 0 &lt; f(b)$: halve the interval, keep the half where the sign changes, repeat. You get <strong>nested intervals</strong>
+$[a_0,b_0] \supset [a_1,b_1] \supset \cdots$ with widths $(b-a)/2^n \to 0$. The left endpoints form an increasing Cauchy sequence, and completeness
+says they converge to a real number $c$; continuity of $f$ then gives $f(c) = 0$. That is the proof of the <strong>intermediate value theorem</strong>,
+and it is literally the algorithm.</p>
+
+<div class="predict" id="pr-bisect-exact">
+  <p>Run bisection on $f(x) = x^2 - 2$ over $[1, 2]$ in exact rational arithmetic. Will some midpoint ever be <em>exactly</em> the root?</p>
+  <ol class="choices">
+    <li>Yes, after enough steps.</li>
+    <li data-correct>No, never.</li>
+    <li>Only if you start from a cleverly chosen interval.</li>
+  </ol>
+  <div class="reveal">
+    <p>Never: every midpoint is a fraction with a power of 2 in the denominator, and $\sqrt2$ is not a fraction at all. The intervals shrink onto a
+    point that does not exist in $\mathbb{Q}$. In $\mathbb{Q}$, bisection would close in on a hole. In $\mathbb{R}$ it closes in on $\sqrt2$. The algorithm is
+    identical; only the number system decides whether there is an answer.</p>
+  </div>
+</div>
+
+<div class="lab" id="lab-bisection">
+  <p>Implement bisection with exact <code>Fraction</code> arithmetic. Return the list of all intervals, the starting one included. Then look at the output:
+  rational endpoints, widths halving, and a target that is not rational.</p>
+  <script type="text/x-python" class="starter">
+    from fractions import Fraction as F
+
+    def bisect(f, a, b, steps):
+        """Nested intervals from bisection, assuming f(a) < 0 < f(b).
+        Returns [(a0, b0), (a1, b1), ...] with steps+1 intervals, as exact Fractions."""
+        a, b = F(a), F(b)
+        intervals = [(a, b)]
+        # your code: `steps` times, halve [a, b] and keep the half where f changes sign
+        return intervals
+
+    f = lambda x: x * x - 2
+    for a, b in bisect(f, 1, 2, 10):
+        print(f"[{a}, {b}]".ljust(26), f"≈ [{float(a):.6f}, {float(b):.6f}]   width {b - a}")
+  </script>
+  <script type="text/x-python" class="tests">
+    from fractions import Fraction as F
+    iv = bisect(lambda x: x * x - 2, 1, 2, 20)
+    assert len(iv) == 21, f"steps=20 should give 21 intervals (the first one included), got {len(iv)}"
+    for (a, b), (c, d) in zip(iv, iv[1:]):
+        assert a <= c and d <= b, "each interval must lie inside the previous one"
+        assert d - c == (b - a) / 2, "each step should exactly halve the width"
+    for a, b in iv:
+        assert a * a < 2 < b * b, "every interval must still contain √2, i.e. f(a) < 0 < f(b)"
+    assert all(isinstance(x, F) for ab in iv for x in ab), "keep the endpoints exact Fractions (no floats)"
+  </script>
+  <script type="text/x-python" class="solution">
+    from fractions import Fraction as F
+
+    def bisect(f, a, b, steps):
+        """Nested intervals from bisection, assuming f(a) < 0 < f(b).
+        Returns [(a0, b0), (a1, b1), ...] with steps+1 intervals, as exact Fractions."""
+        a, b = F(a), F(b)
+        intervals = [(a, b)]
+        for _ in range(steps):
+            m = (a + b) / 2
+            if f(m) < 0:
+                a = m          # the sign change is in [m, b]
+            else:
+                b = m          # the sign change is in [a, m]
+            intervals.append((a, b))
+        return intervals
+
+    f = lambda x: x * x - 2
+    for a, b in bisect(f, 1, 2, 10):
+        print(f"[{a}, {b}]".ljust(26), f"≈ [{float(a):.6f}, {float(b):.6f}]   width {b - a}")
+  </script>
+</div>
+
+<h3>Monotone bounded sequences converge</h3>
+
+<div class="box thm" data-title="(monotone convergence)">
+  <p>An increasing sequence that is bounded above converges, and its limit is its supremum.</p>
+</div>
+
+<div class="problem" id="p-monotone" data-level="2">
+  <p>Prove the monotone convergence theorem from the least-upper-bound property. Let $(a_n)$ be increasing and bounded above, and let $s = \sup\{a_n\}$.
+  Show that for every $\varepsilon &gt; 0$ there is an $N$ with $|a_n - s| &lt; \varepsilon$ for all $n \ge N$.</p>
+  <div class="hint"><p>$s - \varepsilon$ is smaller than the <em>least</em> upper bound. So what is it not?</p></div>
+  <div class="hint"><p>$s - \varepsilon$ is not an upper bound, so some term $a_N$ exceeds it. Now use that the sequence is increasing, and that $s$ is an upper bound.</p></div>
+  <div class="solution">
+    <p>Since $s$ is the <em>least</em> upper bound, $s - \varepsilon$ is not an upper bound: there is an index $N$ with $a_N &gt; s - \varepsilon$.
+    For every $n \ge N$, the sequence is increasing, so $a_n \ge a_N &gt; s - \varepsilon$; and $s$ is an upper bound, so $a_n \le s$. Together:
+    $$s - \varepsilon &lt; a_n \le s \quad\Longrightarrow\quad |a_n - s| &lt; \varepsilon \quad\text{for all } n \ge N. \qquad\blacksquare$$</p>
+    <p>Where was completeness used? In the very first line: the supremum $s$ has to <em>exist</em>. In $\mathbb{Q}$ the increasing, bounded sequence
+    $1, 1.4, 1.41, 1.414, \dots$ has no rational supremum, and the theorem fails.</p>
+  </div>
+</div>
+
+<h3>Every infinite decimal is a number</h3>
+
+<div class="problem" id="p-decimal-real" data-level="1">
+  <p>Explain why any infinite decimal $0.d_1d_2d_3\ldots$ (each $d_i$ a digit) defines a real number, even one whose digits follow no pattern at all.</p>
+  <div class="hint"><p>Look at the truncations $t_n = 0.d_1d_2\ldots d_n$. Are they increasing? Are they bounded?</p></div>
+  <div class="solution">
+    <p>The truncations $t_n = \sum_{k=1}^{n} d_k 10^{-k}$ are rational and increasing (each step adds $d_{n+1}10^{-(n+1)} \ge 0$), and bounded above by $1$
+    (since $t_n \le \sum_{k=1}^{n} 9\cdot10^{-k} = 1 - 10^{-n} &lt; 1$). By monotone convergence they converge to a real number, and that number is what the decimal means.</p>
+    <p>In $\mathbb{Q}$ this fails for any non-repeating decimal: the truncations have nowhere to go. (Why repeating decimals give exactly the rationals is a topic of
+    <em>Rational numbers and their expansions</em>.)</p>
+  </div>
+</div>
+
+<div class="lab" id="lab-newton-rational">
+  <p>Exploration (no tests): run the Newton iteration for $\sqrt2$ in exact fractions and watch three things: the size of the numerators and
+  denominators, how fast $x^2 - 2$ shrinks, and the step size $|x_{n+1} - x_n|$ (the “Cauchy” signal a solver would test).</p>
+  <script type="text/x-python" class="starter">
+    from fractions import Fraction as F
+
+    x = F(1)
+    for n in range(7):
+        nxt = (x + 2 / x) / 2
+        digits = len(str(x.denominator))
+        print(f"x{n}: denominator has {digits:>3} digits   "
+              f"x²−2 = {float(x * x - 2):+.1e}   step = {float(abs(nxt - x)):.1e}")
+        x = nxt
+    # The correct digits roughly double each step (Newton's quadratic convergence),
+    # the steps shrink just as fast, and x*x == 2 never happens.
+    print("ever exactly 2?", x * x == 2)
+  </script>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="summary">Summary</h2>
+<ul>
+  <li>$\mathbb{Q}$ is dense but full of holes: Cauchy sequences of rationals (like Newton’s iterates for $\sqrt2$) can settle down with nothing to settle on.</li>
+  <li>“No holes” has two equivalent forms: <strong>every Cauchy sequence converges</strong>, and <strong>every bounded non-empty set has a least upper bound</strong>.</li>
+  <li>$\mathbb{R}$ is built from $\mathbb{Q}$ by Dedekind cuts or by classes of Cauchy sequences; both give the unique complete ordered field.</li>
+  <li>Completeness is what makes bisection, the intermediate value theorem, monotone convergence and infinite decimals work.</li>
+  <li>A small step $|x_{n+1} - x_n|$ is not convergence: the harmonic series is the warning.</li>
+  <li>Complete $\mathbb{Q}$ with a different distance and you get the p-adic numbers instead.</li>
+</ul>
+
+<section class="reading">
+  <h2 id="reading">Further reading</h2>
+  <ul>
+    <li><strong data-book="Understanding Analysis Abbott">Stephen Abbott, <em>Understanding Analysis</em></strong>, ch. 1: it opens with the irrationality of $\sqrt2$,
+    then the Axiom of Completeness and its consequences, very much in the spirit of this lesson. Its last chapter builds $\mathbb{R}$ from Dedekind cuts.</li>
+    <li><strong data-book="What Is Mathematics Courant Robbins">Richard Courant &amp; Herbert Robbins, <em>What Is Mathematics?</em></strong>, ch. II “The Number System of Mathematics”:
+    a classic, readable tour from integers through rationals and irrationals to the continuum.</li>
+    <li><strong data-book="Calculus Michael Spivak">Michael Spivak, <em>Calculus</em></strong>, the final part (“Fields”, “Construction of the real numbers”,
+    “Uniqueness of the real numbers”): the full construction and the uniqueness proof, done properly.</li>
+    <li>See the <a href="../../library.html">Library</a> for the full list.</li>
+  </ul>
+</section>
+
+</article>
+
+<script>
+/* ---------- zoom into the rationals around √2 ---------- */
+(function () {
+  const S2 = Math.SQRT2;
+  let pts = [], best = null;
+  const ro = document.getElementById('zoom-readout');
+  const p = new MN.Plot(document.getElementById('zoom-canvas'), {
+    x: [S2 - 1, S2 + 1], y: [-0.2, 2], ylabel: 'log₁₀ q',
+    draw(g) {
+      g.vline(S2, { color: 'accent', dash: [6, 5], width: 1.5 });
+      g.text(S2, g.v.y1, '√2', { color: 'accent', dx: 6, dy: 10, italic: true, serif: true });
+      g.points(pts, { color: 'blue', r: 2.5, alpha: 0.8 });
+      if (best) g.circle(best[0], best[1], 5, { color: 'green', hollow: true, width: 2 });
+    },
+  });
+  MN.slider('#zoom-z', z => {
+    const w = Math.pow(10, -z), lo = S2 - w, hi = S2 + w;
+    const Q = Math.max(3, Math.floor(Math.sqrt(250 / w)));   // keeps about 500 dots on screen
+    pts = []; best = null;
+    let bd = Infinity, bp = 0, bq = 1;
+    for (let q = 1; q <= Q; q++) {
+      for (let k = Math.ceil(lo * q); k <= Math.floor(hi * q); k++) {
+        pts.push([k / q, Math.log10(q)]);
+        const d = Math.abs(k / q - S2);
+        if (d < bd) { bd = d; bp = k; bq = q; }
+      }
+    }
+    best = [bp / bq, Math.log10(bq)];
+    p.setView([lo, hi], [-0.2, Math.log10(Q) + 0.35]);
+    ro.textContent = `window √2 ± ${w.toPrecision(2)} · fractions with denominator ≤ ${Q}: ${pts.length} · ` +
+      `closest (green): ${bp}/${bq}, off by ${bd.toExponential(2)}`;
+  }, z => '10^−' + z.toFixed(1));
+})();
+</script>
+</body>
+</html>
