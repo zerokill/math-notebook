@@ -80,8 +80,9 @@ window.CATALOG = {
             summary: 'Roots of polynomials versus the rest: Liouville’s number, why π and e are transcendental, and why most reals are.', prereqs: ['real-numbers', 'countability'] },
         ] },
         { title: 'Divisibility and primes', lessons: [
-          { id: 'modular-arithmetic', status: 'planned', title: 'Divisibility and modular arithmetic',
-            summary: 'gcd, Euclid’s algorithm, unique factorisation, congruences, Fermat’s little theorem (and RSA).', prereqs: ['naturals-and-integers'] },
+          { id: 'modular-arithmetic', status: 'ready', title: 'Divisibility and modular arithmetic',
+            summary: 'Congruences, gcd and Euclid’s algorithm, unique factorisation, prime fields 𝔽ₚ, Fermat’s little theorem, RSA and the Chinese remainder theorem.', prereqs: ['naturals-and-integers'],
+            path: 'lessons/number-theory/modular-arithmetic.html', minutes: 120, added: '2026-12-13' },
           { id: 'distribution-of-primes', status: 'planned', title: 'How the primes are distributed',
             summary: 'Infinitely many primes, sieves, π(x) ≈ x/ln x, and why Σ 1/p diverges.', prereqs: ['modular-arithmetic', 'convergence'] },
           { id: 'arithmetic-functions', status: 'planned', title: 'Arithmetic functions',
