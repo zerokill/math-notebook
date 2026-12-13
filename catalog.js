@@ -47,8 +47,8 @@ window.CATALOG = {
     {
       id: 'sums-and-induction', kind: 'lesson', subject: 'discrete', status: 'ready',
       title: 'Sums and induction',
-      summary: 'Gauss’s trick, sigma notation, geometric and telescoping sums, proof by induction, and how to discover a formula.',
-      path: 'lessons/discrete/sums-and-induction.html', prereqs: [], minutes: 90, added: '2026-12-13',
+      summary: 'Gauss’s trick, sigma notation, geometric sums (and why 1 + 2 + 4 + ⋯ = −1 in a register), telescoping, induction, and how to discover a formula.',
+      path: 'lessons/discrete/sums-and-induction.html', prereqs: [], minutes: 120, added: '2026-12-13',
     },
     { id: 'convergence', kind: 'lesson', subject: 'analysis', status: 'planned', title: 'Limits and convergence',
       summary: 'ε–N limits, convergence tests, the harmonic series, and Riemann’s rearrangement shock.', prereqs: ['sums-and-induction'] },

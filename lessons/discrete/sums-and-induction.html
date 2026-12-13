@@ -154,8 +154,217 @@ $$
   <p>Plug $r = 2$ into $\frac{1}{1-r}$ and you get $1 + 2 + 4 + 8 + \cdots = -1$. Nonsense: the left side is clearly infinite.
   But every engineer has seen this before. In an $N$-bit register, $1 + 2 + \cdots + 2^{N-1} = 2^N - 1$ is
   <code>111…1</code>, which in two’s complement <em>is</em> $-1$. The formula “knows” something even outside
-  its domain. Keep that thought; it comes back when we reach $1 + 2 + 3 + \cdots$.</p>
+  its domain. Coincidence? No: the next section shows that, measured with the right ruler, this sum really
+  <em>is</em> $-1$.</p>
 </div>
+
+<!-- ============================================================ -->
+<h2 id="two-adic">Interlude: when 1 + 2 + 4 + 8 + ⋯ really is −1</h2>
+
+<p>Start with the register, because it is exact. In $N$-bit arithmetic every result is taken modulo $2^N$.
+Run the geometric-sum trick there:</p>
+$$S_N = 1 + 2 + \cdots + 2^{N-1}, \qquad 2S_N - S_N = 2^N - 1 \equiv -1 \pmod{2^N}.$$
+<p>So $S_N \equiv -1$, and that holds for <em>every</em> word size at once:</p>
+<table class="plain">
+  <tr><th>bits $N$</th><th>$S_N$ in binary</th><th>unsigned</th><th>two’s complement</th></tr>
+  <tr><td>4</td><td><code>1111</code></td><td>15</td><td>−1</td></tr>
+  <tr><td>8</td><td><code>1111 1111</code></td><td>255</td><td>−1</td></tr>
+  <tr><td>16</td><td><code>1111 1111 1111 1111</code></td><td>65535</td><td>−1</td></tr>
+</table>
+<p>Adding a term never changes the bits that are already there: it only appends a new <code>1</code> on the left.
+The low bits <em>settle</em>, and the value they settle on is $-1$. To turn that into a genuine limit we need a
+notion of distance in which “agrees in many low bits” means “close”.</p>
+
+<h3>A different ruler</h3>
+
+<div class="box def" data-title="(2-adic absolute value)">
+  <p>Write a non-zero rational number as $x = 2^{v}\cdot\frac{a}{b}$ with $a, b$ odd. The exponent $v$ counts the factors of
+  $2$ in $x$. Define
+  $$|x|_2 = 2^{-v}, \qquad |0|_2 = 0.$$
+  A number is 2-adically <em>small</em> when it is divisible by a high power of $2$.</p>
+</div>
+
+<div class="box example">
+  <p>$|8|_2 = \tfrac18$, $\;|12|_2 = |4\cdot 3|_2 = \tfrac14$, $\;|7|_2 = 1$ (every odd number has size 1),
+  $\;|\tfrac12|_2 = 2$ (dividing by 2 makes a number <em>bigger</em>), $\;|1024|_2 = \tfrac{1}{1024}$.</p>
+  <p>Two integers are 2-adically close when their difference is divisible by a high power of 2, which is exactly when their
+  binary expansions agree in many low bits. Close means “same last digits” instead of “same first digits”.</p>
+</div>
+
+<div class="quiz" id="q-2adic-abs" data-answer="1/16">
+  <p>What is $|48|_2$?</p>
+  <div class="explain"><p>$48 = 16 \cdot 3 = 2^4\cdot 3$, so $|48|_2 = 2^{-4} = \tfrac{1}{16}$.</p></div>
+</div>
+
+<p>With this ruler the powers of two shrink: $|2^k|_2 = 2^{-k} \to 0$. Now the partial sums converge in the ordinary
+sense of the word, just with a different distance:</p>
+$$\big|S_N - (-1)\big|_2 = \big|2^N\big|_2 = 2^{-N} \longrightarrow 0 .$$
+
+<div class="box thm" data-title="(the 2-adic geometric series)">
+  <p>If $|r|_2 &lt; 1$, that is, if $r$ is an even integer (or any rational with more factors 2 on top than below), then
+  $\displaystyle\sum_{k=0}^{\infty} r^k = \frac{1}{1-r}$ in the 2-adic sense. In particular
+  $$1 + 2 + 4 + 8 + \cdots = -1, \qquad 1 + 4 + 16 + 64 + \cdots = -\tfrac13, \qquad 1 - 2 + 4 - 8 + \cdots = \tfrac13 .$$</p>
+</div>
+<p>The proof is the one from the previous section, word for word: $S_N = \frac{1-r^N}{1-r}$, and $r^N \to 0$ because
+$|r^N|_2 = |r|_2^N \to 0$. Only the meaning of “$\to 0$” changed.</p>
+
+<div class="box intuition">
+  <p>A two’s-complement register <em>is</em> a 2-adic number, cut off after $N$ digits. A 2-adic integer is a binary string
+  that is infinite to the <em>left</em>, like <code>…11111</code> or <code>…010101</code>, and arithmetic on it is ordinary
+  binary arithmetic with carries running off to the left forever. Hardware simply keeps the last $N$ digits. That is why
+  two’s complement works at all: it is the only way to represent $-1$ that is consistent for every word size.</p>
+  <p>It is the mirror image of $0.1111\ldots_2 = 1$: there the digits run off to the right and the ordinary distance
+  makes the tail negligible; here they run off to the left and the 2-adic distance does.</p>
+</div>
+
+<p>Watch the bits settle. Each row is a partial sum, shown as the lowest 24 bits of a two’s-complement register;
+green digits already agree with the limit.</p>
+
+<figure class="fig">
+  <div class="fig-controls">
+    <label>series <select id="bits-series">
+      <option value="pow2">1 + 2 + 4 + 8 + ⋯</option>
+      <option value="pow4">1 + 4 + 16 + 64 + ⋯</option>
+      <option value="alt">1 − 2 + 4 − 8 + ⋯</option>
+      <option value="nat">1 + 2 + 3 + 4 + ⋯</option>
+    </select></label>
+    <label>terms <input type="range" id="bits-n" min="1" max="24" value="10"></label><output for="bits-n"></output>
+  </div>
+  <pre class="bits nomath" id="bits-out"></pre>
+  <div class="readout" id="bits-readout"></div>
+  <figcaption>Agreeing in the last $m$ bits means 2-adic distance at most $2^{-m}$. For a convergent series the green block grows
+  by about one digit per term. Try the last series.</figcaption>
+</figure>
+
+<div class="predict" id="pr-2adic-naturals">
+  <p>Does $1 + 2 + 3 + 4 + \cdots$ converge 2-adically? (Decide before you pick the last series in the figure.)</p>
+  <ol class="choices">
+    <li>Yes, to $-\tfrac{1}{12}$.</li>
+    <li>Yes, to $-1$.</li>
+    <li data-correct>No: its low bits never settle.</li>
+  </ol>
+  <div class="reveal">
+    <p>No. Every odd term has $|n|_2 = 1$, so the terms do not shrink and the partial sums keep jumping by a distance of $1$.
+    In fact, with the 2-adic ruler a series converges <em>exactly</em> when its terms tend to $0$ (see the deep dive below),
+    and here they don’t.</p>
+    <p>So the $-\tfrac1{12}$ needs a <em>different</em> idea: analytic continuation and smoothed sums, later in the path. What carries over is
+    the lesson: the formula can be more fundamental than the sum it came from, and different honest ways of extending
+    it agree with each other. Analytic continuation of $\frac{1}{1-r}$ to $r=2$ also gives $-1$, the same answer as the 2-adic limit.
+    That kind of agreement is why mathematicians take $-\tfrac1{12}$ seriously instead of dismissing it as a trick.</p>
+  </div>
+</div>
+
+<h3>Fractions as infinite bit strings</h3>
+
+<p>Every fraction with an odd denominator is a 2-adic integer: an infinite-to-the-left bit string. Read the theorem backwards:
+$1 + 4 + 16 + \cdots$ is the bit string <code>…010101</code>, so $-\tfrac13 = $ <code>…010101</code>. Check it in 16 bits:
+<code>0x5555</code> $\times\, 3 =$ <code>0xFFFF</code> $= -1$. ✓</p>
+
+<div class="quiz" id="q-2adic-third" data-answer="1/3">
+  <p>The alternating series $1 - 2 + 4 - 8 + \cdots$ converges 2-adically. What is its sum?</p>
+  <div class="explain"><p>$\frac{1}{1-(-2)} = \frac13$. In bits: $\tfrac13 = $ <code>…10101011</code>, which is
+  <code>0xAB</code> in 8 bits and <code>0xAAAAAAAB</code> in 32 bits.</p></div>
+</div>
+
+<div class="quiz" id="q-byte-inverse" data-answer="171">
+  <p>In 8-bit unsigned arithmetic, which byte $x$ (give it in decimal) satisfies $3x = 1$, i.e. $3x \equiv 1 \pmod{256}$?</p>
+  <div class="hint"><p>It is the 8-bit truncation of the 2-adic number $\tfrac13$ from the previous question.</p></div>
+  <div class="explain"><p><code>0xAB</code> $= 171$, and $3\cdot 171 = 513 = 2\cdot 256 + 1$. ✓</p></div>
+</div>
+
+<div class="box eng" data-title="(division by multiplication)">
+  <p>Compilers use exactly this. When <code>x</code> is known to be a multiple of 3, <code>x / 3</code> is compiled as
+  <code>x * 0xAAAAAAAB</code> in 32-bit arithmetic: multiplying by the 2-adic $\tfrac13$ is exact division,
+  and a multiply is far cheaper than a divide. Every odd number has such an inverse modulo $2^N$; even numbers
+  don’t, just as $|2|_2 &lt; 1$ means you cannot divide by 2 without leaving the 2-adic integers.</p>
+</div>
+
+<p>How do you <em>find</em> the inverse? With Newton’s method, the same iteration used to compute $1/a$ in floating point on
+hardware without a divider: $x \leftarrow x(2 - ax)$. If $ax \equiv 1 \pmod{2^k}$, then
+$a\,x(2-ax) = 1 - (1-ax)^2 \equiv 1 \pmod{2^{2k}}$: the number of correct bits <em>doubles</em> each step. In floating point the correct digits grow from the
+left; here they grow from the right.</p>
+
+<div class="lab" id="lab-2adic-inverse">
+  <p>Implement <code>inverse_mod(a, bits)</code> with Newton’s iteration. Every odd $a$ satisfies $a\cdot a \equiv 1 \pmod 8$, so $x = a$
+  starts with 3 correct bits. Then look at the 2-adic expansions of some fractions that the starter code prints.</p>
+  <script type="text/x-python" class="starter">
+    def inverse_mod(a, bits=32):
+        """Return x with a*x ≡ 1 (mod 2**bits), for odd a."""
+        mod = 2**bits
+        x = a              # already correct in the lowest 3 bits
+        # your code: apply x <- x*(2 - a*x) (mod 2**bits) until all bits are correct
+        return x % mod
+
+    print(hex(inverse_mod(3)), (3 * inverse_mod(3)) % 2**32)
+
+    def two_adic(p, q, bits=24):
+        """The lowest `bits` binary digits of the 2-adic number p/q (q odd)."""
+        return format((p * inverse_mod(q, bits)) % 2**bits, f'0{bits}b')
+
+    for p, q in [(-1, 1), (-1, 3), (1, 3), (1, 5), (-1, 7), (2, 3)]:
+        print(f"{p:>2}/{q} = ...{two_adic(p, q)}")
+  </script>
+  <script type="text/x-python" class="tests">
+    assert inverse_mod(3) == 0xAAAAAAAB, f"inverse_mod(3) should be 0xAAAAAAAB, got {hex(inverse_mod(3))}"
+    import random
+    for a in [1, 5, 7, 255, 2**31 - 1] + [random.randrange(1, 2**32, 2) for _ in range(50)]:
+        assert (a * inverse_mod(a)) % 2**32 == 1, f"wrong inverse for a = {a}"
+    assert (12345 * inverse_mod(12345, 64)) % 2**64 == 1, "it should also work for bits=64"
+  </script>
+  <script type="text/x-python" class="solution">
+    def inverse_mod(a, bits=32):
+        """Return x with a*x ≡ 1 (mod 2**bits), for odd a."""
+        mod = 2**bits
+        x, good = a, 3                 # 3 correct bits to start with
+        while good < bits:
+            x = (x * (2 - a * x)) % mod
+            good *= 2                  # 3 -> 6 -> 12 -> 24 -> 48
+        return x
+
+    print(hex(inverse_mod(3)), (3 * inverse_mod(3)) % 2**32)
+
+    def two_adic(p, q, bits=24):
+        """The lowest `bits` binary digits of the 2-adic number p/q (q odd)."""
+        return format((p * inverse_mod(q, bits)) % 2**bits, f'0{bits}b')
+
+    for p, q in [(-1, 1), (-1, 3), (1, 3), (1, 5), (-1, 7), (2, 3)]:
+        print(f"{p:>2}/{q} = ...{two_adic(p, q)}")
+  </script>
+</div>
+
+<div class="quiz" id="q-newton-steps" data-answer="4">
+  <p>Starting from 3 correct bits, how many Newton steps does a full 32-bit inverse need?</p>
+  <div class="explain"><p>$3 \to 6 \to 12 \to 24 \to 48 \ge 32$: four steps. A 64-bit inverse needs five. Note in the lab output that the
+  expansions of fractions eventually <em>repeat</em>, just like decimal expansions of fractions do.</p></div>
+</div>
+
+<div class="problem" id="p-2adic-seven" data-level="2">
+  <p>Find the 2-adic expansion of $-\tfrac17$ by hand, using a geometric series. Then verify your answer in 6-bit arithmetic.</p>
+  <div class="hint"><p>Write $-\tfrac17 = \frac{1}{1-8}$. Which power of two plays the role of $r$?</p></div>
+  <div class="hint"><p>$\frac{1}{1-8} = 1 + 8 + 64 + 512 + \cdots$. What do these terms look like in binary?</p></div>
+  <div class="solution">
+    <p>$-\tfrac17 = \frac{1}{1-8} = \sum_k 8^k$, and $8^k = 2^{3k}$ sets every third bit:
+    $-\tfrac17 = $ <code>…001001001</code>.</p>
+    <p>Check in 6 bits: <code>001001</code> $= 9$, and $7 \cdot 9 = 63 = 2^6 - 1 \equiv -1 \pmod{64}$, so $9 \equiv -\tfrac17$. ✓</p>
+  </div>
+</div>
+
+<details class="box deep">
+  <summary>Deep dive: a strange geometry, and why only two kinds of distance exist</summary>
+  <p>The 2-adic absolute value satisfies a <em>stronger</em> triangle inequality, the <strong>ultrametric</strong> inequality:
+  $$|x + y|_2 \le \max\big(|x|_2, |y|_2\big).$$
+  (If both $x$ and $y$ are divisible by $2^k$, so is $x+y$.) Strange consequences follow:</p>
+  <ul>
+    <li><strong>A series converges if and only if its terms tend to 0.</strong> The harmonic-series trap of real analysis
+    (terms $\to 0$ but the sum diverges) cannot happen. That is why $1+2+3+\cdots$ fails: its terms don’t go to 0.</li>
+    <li>Every triangle is isosceles, and every point inside a disc is its centre.</li>
+  </ul>
+  <p>Nothing is special about 2: for each prime $p$ there is a $p$-adic absolute value $|x|_p = p^{-v}$ and a field $\mathbb{Q}_p$ of
+  $p$-adic numbers. <strong>Ostrowski’s theorem</strong> says these, together with the ordinary absolute value, are
+  essentially the <em>only</em> ways to measure size on $\mathbb{Q}$. The real numbers are one completion of $\mathbb{Q}$,
+  and the $p$-adic numbers are the others. Modern number theory uses all of them at once: they are where the primes from
+  Part II of the path live.</p>
+</details>
 
 <!-- ============================================================ -->
 <h2 id="induction">Proof by induction</h2>
@@ -409,6 +618,7 @@ In general $\sum_{k=1}^{n} k^p$ is a polynomial of degree $p+1$, with leading te
 <ul>
   <li>Gauss pairing: $\sum_{k=1}^n k = \frac{n(n+1)}{2}$. Sigma notation follows three rules: linearity, splitting, index shift.</li>
   <li>Geometric sum: $\sum_{k=0}^{n-1} r^k = \frac{1-r^n}{1-r}$, converging to $\frac{1}{1-r}$ exactly when $|r| &lt; 1$. Outside that, the formula still produces numbers.</li>
+  <li>With the 2-adic ruler ($|x|_2$ small when $x$ is divisible by a high power of 2), $1 + 2 + 4 + \cdots = -1$ is a true limit. Two’s complement is 2-adic arithmetic cut off after $N$ bits. But $1 + 2 + 3 + \cdots$ does not converge 2-adically: −1/12 needs another idea.</li>
   <li>Induction proves a formula for all $n$; it does not discover one. Check that the step really works for the smallest $n$.</li>
   <li>Telescoping: write the term as a difference $b_k - b_{k+1}$ and everything in between cancels.</li>
   <li>Finite differences reveal the degree of a polynomial sequence; power sums $\sum k^p$ have degree $p+1$, and their coefficients hide the Bernoulli numbers.</li>
@@ -421,6 +631,9 @@ In general $\sum_{k=1}^{n} k^p$ is a polynomial of degree $p+1$, with leading te
     <li><strong data-book="Concrete Mathematics Graham Knuth Patashnik">Graham, Knuth &amp; Patashnik, <em>Concrete Mathematics</em></strong>, ch. 2 “Sums” (notation, perturbation method, finite calculus) and §6.5 “Bernoulli numbers”. Exercises 2.1–2.20 are excellent practice.</li>
     <li><strong data-book="Book of Proof Hammack" data-free="https://richardhammack.github.io/BookOfProof/">Richard Hammack, <em>Book of Proof</em></strong>, ch. 10 “Mathematical induction” (free online), including strong induction and many worked examples.</li>
     <li><strong data-book="Gamma Exploring Euler's Constant Havil">Julian Havil, <em>Gamma</em></strong>, ch. 2–3, for the history of the power sums and Bernoulli’s formula.</li>
+    <li><strong data-book="p-adic Numbers An Introduction Gouvea">Fernando Gouvêa, <em>p-adic Numbers: An Introduction</em></strong>, ch. 1 (“Apéritif”): a gentle, motivated first look at $p$-adic numbers, for when the interlude made you curious.</li>
+    <li><strong data-book="Hacker's Delight Henry Warren">Henry S. Warren, <em>Hacker’s Delight</em></strong>, ch. 10 “Integer division by constants”: how compilers turn division into multiplication by 2-adic inverses.</li>
+    <li><strong>3Blue1Brown</strong>, <a href="https://www.youtube.com/watch?v=XFDM1ip5HdU">“What does it feel like to invent math?”</a> (video): the story of $1 + 2 + 4 + 8 + \cdots = -1$ and the 2-adic distance, told beautifully.</li>
     <li>See the <a href="../../library.html">Library</a> for the full list.</li>
   </ul>
 </section>
@@ -475,6 +688,45 @@ In general $\sum_{k=1}^{n} k^p$ is a polynomial of degree $p+1$, with leading te
     const lim = Math.abs(r - 1) < 1e-9 ? '∞ (division by zero)' : (1 / (1 - r)).toFixed(4);
     document.getElementById('geo-readout').textContent = `1/(1−r) = ${lim}` + (Math.abs(r) >= 1 ? '   (the partial sums do not converge to this)' : '');
   }, v => v.toFixed(2));
+})();
+
+/* ---------- 2-adic bits settling ---------- */
+(function () {
+  const W = 24, MOD = 1n << 24n;
+  const mod = x => ((x % MOD) + MOD) % MOD;
+  const inv = a => { let x = a; for (let i = 0; i < 4; i++) x = mod(x * (2n - a * x)); return x; };
+  const SERIES = {
+    pow2: { term: k => 2n ** k, limit: mod(-1n), name: '−1' },
+    pow4: { term: k => 4n ** k, limit: mod(-inv(3n)), name: '−1/3' },
+    alt:  { term: k => (-2n) ** k, limit: inv(3n), name: '1/3' },
+    nat:  { term: k => k + 1n, limit: null, name: null },
+  };
+  const sel = document.getElementById('bits-series'), out = document.getElementById('bits-out'), ro = document.getElementById('bits-readout');
+  const bin = x => x.toString(2).padStart(W, '0');
+  const tz = x => { if (x === 0n) return W; let m = 0; while ((x & 1n) === 0n) { x >>= 1n; m++; } return m; };
+  let n = 10;
+  function draw() {
+    const S = SERIES[sel.value];
+    out.textContent = '';
+    const row = (label, bits, good, cls) => {
+      out.append(label);
+      if (good < W) { const s = document.createElement('span'); s.className = cls || ''; s.textContent = bits.slice(0, W - good); out.append(s); }
+      if (good > 0) { const s = document.createElement('span'); s.className = 'ok'; s.textContent = bits.slice(W - good); out.append(s); }
+      out.append('\n');
+    };
+    if (S.limit !== null) row(('limit ' + S.name).padEnd(12), bin(S.limit), 0, 'lim');
+    let sum = 0n, last = 0;
+    for (let k = 0; k < n; k++) {
+      sum += S.term(BigInt(k));
+      const m = S.limit === null ? 0 : tz(mod(sum) ^ S.limit);
+      last = m;
+      row(('S' + (k + 1)).padEnd(12), bin(mod(sum)), m);
+    }
+    if (S.limit === null) ro.textContent = 'No limit: the odd terms have size 1, so the low bits keep changing. Not even the last bit settles.';
+    else ro.textContent = `S${n} agrees with ${S.name} in the last ${Math.min(last, W)}${last >= W ? '+' : ''} bits, so its 2-adic distance to ${S.name} is at most 2^−${Math.min(last, W)}.`;
+  }
+  sel.addEventListener('change', draw);
+  MN.slider('#bits-n', v => { n = v; draw(); });
 })();
 
 /* ---------- telescoping sum ---------- */
