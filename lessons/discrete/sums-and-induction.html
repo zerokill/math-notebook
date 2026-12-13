@@ -409,8 +409,10 @@ left; here they grow from the right.</p>
   <div class="hint"><p>Base case: $n=1$. For the step, the sum up to $n+1$ is the sum up to $n$ plus one extra term. Which term?</p></div>
   <div class="hint"><p>The extra term is $2(n+1) - 1 = 2n+1$. Is $n^2 + 2n + 1$ a familiar expression? For the picture: what do you add to an $n\times n$ square to get an $(n+1)\times(n+1)$ square?</p></div>
   <div class="solution">
-    <p><em>Base:</em> $1 = 1^2$. <em>Step:</em> assuming $\sum_{k=1}^{n}(2k-1) = n^2$, we get
-    $\sum_{k=1}^{n+1}(2k-1) = n^2 + (2n+1) = (n+1)^2$. ∎</p>
+    <p><em>Base:</em> $1 = 1^2$. <em>Step:</em> assume $\sum_{k=1}^{n}(2k-1) = n^2$. Going to $n+1$ adds exactly one term,
+    the one with $k = n+1$, which is $2(n+1) - 1 = 2n+1$. (The term $2n-1$ belongs to $k = n$ and is already inside the $n^2$.) So
+    $$\sum_{k=1}^{n+1}(2k-1) = \underbrace{\sum_{k=1}^{n}(2k-1)}_{n^2} + \underbrace{\big(2(n+1)-1\big)}_{2n+1} = n^2 + 2n + 1 = (n+1)^2. \qquad\blacksquare$$</p>
+    <p>Sanity check with $n = 2 \to 3$: $1 + 3 = 4$, the new term is $5 = 2\cdot2+1$, and $4 + 5 = 9 = 3^2$.</p>
     <p><em>Picture:</em> growing an $n\times n$ square to $(n+1)\times(n+1)$ adds an L-shaped border of $n + n + 1 = 2n+1$ cells.
     So the squares are built from L-shapes of sizes $1, 3, 5, \dots$</p>
   </div>
