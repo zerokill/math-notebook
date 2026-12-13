@@ -90,8 +90,9 @@ window.CATALOG = {
             summary: 'Which numbers are squares mod p, the Legendre symbol, and quadratic reciprocity.', prereqs: ['modular-arithmetic'] },
         ] },
         { title: 'p-adic numbers', lessons: [
-          { id: 'p-adic-numbers', status: 'planned', title: 'p-adic numbers: the other way to measure size',
-            summary: 'The p-adic absolute value, ℚₚ as the other completion of ℚ, expansions infinite to the left, ultrametric geometry, Ostrowski’s theorem.', prereqs: ['real-numbers', 'modular-arithmetic'] },
+          { id: 'p-adic-numbers', status: 'ready', title: 'p-adic numbers: the other way to measure size',
+            summary: 'The p-adic absolute value, ℚₚ as the other completion of ℚ, why bases 2, 8, 16 and −2 are all ℤ₂ while base 10 is ℤ₂ × ℤ₅, prime fields, Ostrowski.', prereqs: ['real-numbers', 'modular-arithmetic'],
+            path: 'lessons/number-theory/p-adic-numbers.html', minutes: 100, added: '2026-12-13' },
           { id: 'hensel-lemma', status: 'planned', title: 'Hensel’s lemma: solving equations digit by digit',
             summary: 'Newton’s method in ℤₚ: lifting solutions mod p to p-adic ones, √−7 in the 2-adics, and fast modular arithmetic.', prereqs: ['p-adic-numbers', 'quadratic-residues'] },
         ] },
