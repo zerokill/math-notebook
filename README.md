@@ -8,7 +8,7 @@ and Python labs that run in the browser).
 Plain static site with no build step: open it through any static file server,
 e.g. `python3 -m http.server`, and browse to http://localhost:8000.
 
-- `catalog.js`: table of contents (subjects, paths, lessons)
+- `catalog.js`: table of contents (subjects → parts → lessons, goals, questions)
 - `lessons/<subject>/<id>.html`: one page per lesson or question
 - `assets/`: shared CSS and JS (KaTeX math, exercises, plotting, Pyodide worker)
 - `explorations/`: stand-alone interactive tools

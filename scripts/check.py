@@ -35,15 +35,16 @@ def err(msg: str) -> None:
 
 
 def load_catalog() -> dict:
-    """catalog.js is a JS object literal; evaluate it in the browser if possible, else best-effort regex."""
+    """Best-effort static parse of catalog.js: every innermost {...} with an id and a status is a lesson.
+    (The browser check below validates the catalog properly.)"""
     src = (ROOT / "catalog.js").read_text()
     lessons = []
     for m in re.finditer(r"\{[^{}]*?\bid:\s*'([^']+)'[^{}]*?\}", src, re.S):
         body = m.group(0)
         get = lambda k: (re.search(rf"\b{k}:\s*'([^']*)'", body) or [None, None])[1]
-        if get("kind") is None and get("subject") is None:
+        if get("status") is None:
             continue
-        lessons.append({"id": m.group(1), "status": get("status"), "path": get("path"), "kind": get("kind")})
+        lessons.append({"id": m.group(1), "status": get("status"), "path": get("path")})
     return {"lessons": lessons}
 
 
@@ -117,6 +118,23 @@ def serve():
     return httpd, f"http://127.0.0.1:{httpd.server_address[1]}/"
 
 
+CATALOG_JS = """
+() => {
+  const C = window.CATALOG, out = [], home = {};
+  for (const s of C.subjects) for (const p of s.parts || []) for (const l of p.lessons) {
+    if (home[l.id]) out.push(`lesson ${l.id} appears twice (${home[l.id]} and ${s.id})`);
+    home[l.id] = s.id;
+  }
+  for (const q of C.questions || []) { if (home[q.id]) out.push(`question ${q.id} reuses a lesson id`); home[q.id] = 'question'; }
+  for (const g of C.goals || []) for (const st of g.steps) {
+    const id = typeof st === 'string' ? st : st.id;
+    if (!home[id]) out.push(`goal ${g.id}: unknown step ${id}`);
+  }
+  for (const l of MN.CAT.lessons) for (const p of l.prereqs || []) if (!home[p]) out.push(`${l.id}: unknown prerequisite ${p}`);
+  return out;
+}
+"""
+
 QUIZ_JS = """
 async () => {
   const out = [];
@@ -162,6 +180,8 @@ def browser_checks(pages: list[Path], labs: bool) -> None:
             if page.locator(".katex-error").count():
                 for t in page.locator(".katex-error").all_inner_texts()[:5]:
                     problems.append(f"KaTeX error near: {t[:80]}")
+            if page.evaluate("document.body.dataset.page === 'home'"):
+                problems += page.evaluate(CATALOG_JS)
             if page.evaluate("!!document.body.dataset.lesson"):
                 if page.locator(".katex").count() == 0 and "$" in page_path.read_text():
                     problems.append("no math rendered (KaTeX did not load?)")

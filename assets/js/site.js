@@ -13,7 +13,14 @@
   'use strict';
 
   const ROOT = new URL('../../', document.currentScript.src).href;
-  const CAT = Object.assign({ site: { title: 'Math Notebook' }, subjects: [], paths: [], lessons: [], explorations: [] }, window.CATALOG || {});
+  const CAT = Object.assign({ site: { title: 'Math Notebook' }, subjects: [], goals: [], questions: [], explorations: [] }, window.CATALOG || {});
+  // Flatten subjects -> parts -> lessons. Each lesson gets its home: subject id and part title.
+  CAT.lessons = [];
+  for (const s of CAT.subjects) {
+    (s.parts || []).forEach(p => p.lessons.forEach(l => CAT.lessons.push(Object.assign(l, { kind: 'lesson', subject: s.id, part: p.title }))));
+  }
+  for (const q of CAT.questions) CAT.lessons.push(Object.assign(q, { kind: 'question' }));
+  for (const g of CAT.goals) g.steps = g.steps.map(st => (typeof st === 'string' ? { id: st } : st));
   const MN = (window.MN = window.MN || {});
   Object.assign(MN, { ROOT, CAT });
 
@@ -152,8 +159,8 @@
       h('a', { class: 'brand', href: ROOT + 'index.html' }, '∑ ', CAT.site.title),
       crumb ? h('span', { class: 'crumbs' }, crumb) : null,
       h('span', { class: 'spacer' }),
-      h('a', { href: ROOT + 'index.html#paths' }, 'Paths'),
       h('a', { href: ROOT + 'index.html#subjects' }, 'Subjects'),
+      h('a', { href: ROOT + 'index.html#goals' }, 'Goals'),
       h('a', { href: ROOT + 'index.html#review' }, 'Review'),
       h('a', { href: ROOT + 'library.html' }, 'Library'),
       themeButton());
@@ -541,6 +548,9 @@
     if (!lessonById(id)) console.warn(`[MN] lesson "${id}" is not in catalog.js`);
     const art = document.querySelector('article.lesson');
     const subj = subjectById(L.subject);
+    // arrived through a goal? (?goal=<id>) then the goal decides previous/next
+    const goalId = new URLSearchParams(location.search).get('goal');
+    const goal = CAT.goals.find(g => g.id === goalId && g.steps.some(st => st.id === id)) || null;
     document.title = `${L.title} · ${CAT.site.title}`;
     topbar(subj ? h('a', { href: ROOT + 'index.html#subject-' + subj.id }, subj.title) : null);
 
@@ -559,7 +569,8 @@
     const ptxt = h('span');
     const prereqs = (L.prereqs || []).map(lessonById).filter(Boolean);
     const head = h('header', { class: 'lesson-head' },
-      h('div', { class: 'eyebrow' }, [subj ? subj.title : null, L.kind === 'question' ? 'Question' : 'Lesson'].filter(Boolean).join(' · ')),
+      goal ? goalBanner(goal, id) : null,
+      h('div', { class: 'eyebrow' }, [subj ? subj.title : null, L.kind === 'question' ? 'Question' : L.part].filter(Boolean).join(' · ')),
       h('h1', {}, L.title),
       L.summary ? h('p', { class: 'summary' }, L.summary) : null,
       h('div', { class: 'meta' },
@@ -585,13 +596,20 @@
 
     if (!art.querySelector('section.reading')) console.warn('[MN] lesson has no <section class="reading"> (Further reading)');
     buildToc(art, toc);
-    lessonFooter(art, L);
+    lessonFooter(art, L, goal);
     MN.renderMath(document.body).then(() => {
       if (location.hash) { const t = document.getElementById(decodeURIComponent(location.hash.slice(1))); if (t) t.scrollIntoView(); }
     });
   }
 
-  function lessonFooter(art, L) {
+  function goalBanner(goal, id) {
+    const k = goal.steps.findIndex(st => st.id === id), st = goal.steps[k];
+    return h('div', { class: 'goal-banner' }, 'Goal: ', h('a', { href: ROOT + 'index.html#goal-' + goal.id }, goal.title),
+      ` · step ${k + 1} of ${goal.steps.length}`, st.detour ? h('span', { class: 'tag detour' }, 'detour') : null);
+  }
+  const goalHref = (l, goal) => lessonUrl(l) + (goal ? '?goal=' + encodeURIComponent(goal.id) : '');
+
+  function lessonFooter(art, L, goal) {
     const done = h('button', {});
     const paint = () => {
       const d = Store.lesson(L.id).done;
@@ -600,14 +618,15 @@
     };
     done.onclick = () => { Store.setLesson(L.id, { done: !Store.lesson(L.id).done }); paint(); };
     paint();
-    const path = CAT.paths.find(p => p.lessons.includes(L.id));
-    const seq = path ? path.lessons : CAT.lessons.filter(x => x.subject === L.subject && x.kind !== 'question').map(x => x.id);
+    const subj = subjectById(L.subject);
+    const seq = goal ? goal.steps.map(st => st.id)
+      : L.kind === 'lesson' ? CAT.lessons.filter(x => x.subject === L.subject && x.kind === 'lesson').map(x => x.id) : [];
     const i = seq.indexOf(L.id);
     const link = (lid, cls, word) => {
       const l = lessonById(lid);
       if (!l) return null;
-      const inner = [h('span', { class: 'eyebrow' }, word + (path ? ` · ${path.title}` : '')), l.title];
-      return l.status === 'ready' ? h('a', { class: cls, href: lessonUrl(l) }, ...inner)
+      const inner = [h('span', { class: 'eyebrow' }, word + (goal ? ` · goal` : subj ? ` · ${subj.title}` : '')), l.title];
+      return l.status === 'ready' ? h('a', { class: cls, href: goalHref(l, goal) }, ...inner)
         : h('span', { class: cls + ' planned', title: 'Not written yet: ask for it' }, ...inner, h('small', {}, ' (planned)'));
     };
     art.append(h('footer', { class: 'lesson-foot' },
@@ -617,13 +636,17 @@
 
   // ------------------------------------------------------------------ home page
   function stateDot(state) { return h('span', { class: 'st-dot ' + state, title: { done: 'finished', started: 'in progress', new: 'not started', planned: 'planned: not written yet' }[state] }); }
-  function lessonItem(l, num) {
+  function lessonItem(l, num, opt = {}) {
     const state = lessonState(l), s = lessonStats(l.id);
-    const right = [l.optional ? 'optional' : '', state === 'planned' ? 'planned' : s.total ? `${s.solved}/${s.total}` : state === 'done' ? 'done' : ''].filter(Boolean).join(' · ');
-    return h('li', { class: state },
+    const right = state === 'planned' ? 'planned' : s.total ? `${s.solved}/${s.total}` : state === 'done' ? 'done' : '';
+    const subj = opt.showSubject ? subjectById(l.subject) : null;
+    return h('li', { class: state + (opt.detour ? ' detour' : '') },
       num != null ? h('span', { class: 'n' }, num) : null,
       stateDot(state),
-      h('span', { class: 't' }, state === 'planned' ? l.title : h('a', { href: lessonUrl(l) }, l.title), l.summary ? h('small', {}, l.summary) : null),
+      h('span', { class: 't' }, state === 'planned' ? l.title : h('a', { href: goalHref(l, opt.goal) }, l.title),
+        opt.detour ? h('span', { class: 'tag detour' }, 'detour') : null,
+        subj ? h('span', { class: 'tag' }, subj.title) : null,
+        l.summary ? h('small', {}, l.summary) : null),
       h('span', { class: 's' }, right));
   }
 
@@ -649,33 +672,40 @@
           h('div', { class: 'stat' }, h('div', { class: 'v' }, reviewItems.length), h('div', { class: 'k' }, 'to review')))),
       last && last.status === 'ready' ? h('div', { class: 'continue' }, 'Continue where you left off: ', h('a', { href: lessonUrl(last) }, last.title)) : '');
 
-    // paths
-    const paths = h('section', { class: 'home-section', id: 'paths' }, h('h2', {}, 'Paths'),
-      h('p', { class: 'sub' }, 'Reading orders through the material, aimed at one goal. Lessons that are not written yet are shown as planned.'));
-    const pc = h('div', { class: 'cards' });
-    for (const p of CAT.paths) {
-      pc.append(h('div', { class: 'card wide' }, h('h3', {}, p.title), p.blurb ? h('p', {}, p.blurb) : null,
-        h('ol', { class: 'items' }, p.lessons.map((id, i) => { const l = lessonById(id); return l ? lessonItem(l, i + 1) : null; }))));
+    // subjects: the courses
+    const ssec = h('section', { class: 'home-section', id: 'subjects' }, h('h2', {}, 'Subjects'),
+      h('p', { class: 'sub' }, 'The courses. Each subject is a syllabus in parts; work through it in order, or jump in where you need it. Greyed-out lessons are planned: ask for one and it gets written.'));
+    const sc = h('div', { class: 'cards subjects' });
+    for (const s of CAT.subjects) {
+      const ls_ = CAT.lessons.filter(l => l.subject === s.id && l.kind === 'lesson');
+      const written = ls_.filter(l => l.status === 'ready').length, finished = ls_.filter(l => lessonState(l) === 'done').length;
+      const bar = h('i', { style: `width:${ls_.length ? 100 * finished / ls_.length : 0}%` });
+      sc.append(h('div', { class: 'card', id: 'subject-' + s.id },
+        h('h3', {}, s.title), s.blurb ? h('p', {}, s.blurb) : null,
+        h('div', { class: 'subject-meta' }, h('span', { class: 'progress' }, bar), ` ${finished} finished · ${written} of ${ls_.length} written`),
+        (s.parts || []).flatMap(p => [h('div', { class: 'part-title' }, p.title), h('ul', { class: 'items' }, p.lessons.map(l => lessonItem(lessonById(l.id))))])));
     }
-    if (!CAT.paths.length) pc.append(h('p', { class: 'empty' }, 'No paths yet.'));
-    paths.append(pc);
+    ssec.append(sc);
+
+    // goals: routes across subjects
+    const gsec = h('section', { class: 'home-section', id: 'goals' }, h('h2', {}, 'Goals'),
+      h('p', { class: 'sub' }, 'Routes towards one big question, borrowing lessons from several subjects. Follow a goal and the lessons’ previous/next buttons follow it too.'));
+    const gc = h('div', { class: 'cards' });
+    for (const g of CAT.goals) {
+      gc.append(h('div', { class: 'card wide', id: 'goal-' + g.id }, h('h3', {}, g.title), g.blurb ? h('p', {}, g.blurb) : null,
+        h('ol', { class: 'items' }, g.steps.map((st, i) => {
+          const l = lessonById(st.id);
+          return l ? lessonItem(l, i + 1, { goal: g, detour: st.detour, showSubject: true }) : null;
+        }))));
+    }
+    if (!CAT.goals.length) gc.append(h('p', { class: 'empty' }, 'No goals yet.'));
+    gsec.append(gc);
 
     // questions
     const qs = CAT.lessons.filter(l => l.kind === 'question');
     const qsec = h('section', { class: 'home-section', id: 'questions' }, h('h2', {}, 'Questions'),
       h('p', { class: 'sub' }, 'Short pages that each answer one specific question.'),
-      qs.length ? h('div', { class: 'card' }, h('ul', { class: 'items' }, qs.map(l => lessonItem(l)))) : h('p', { class: 'empty' }, 'No questions yet. Ask one and the answer will appear here.'));
-
-    // subjects
-    const ssec = h('section', { class: 'home-section', id: 'subjects' }, h('h2', {}, 'Subjects'),
-      h('p', { class: 'sub' }, 'All lessons, grouped by area.'));
-    const sc = h('div', { class: 'cards' });
-    for (const s of CAT.subjects) {
-      const ls_ = CAT.lessons.filter(l => l.subject === s.id && l.kind !== 'question');
-      sc.append(h('div', { class: 'card', id: 'subject-' + s.id }, h('h3', {}, s.title), s.blurb ? h('p', {}, s.blurb) : null,
-        ls_.length ? h('ul', { class: 'items' }, ls_.map(l => lessonItem(l))) : h('p', { class: 'empty' }, 'Nothing here yet.')));
-    }
-    ssec.append(sc);
+      qs.length ? h('div', { class: 'card' }, h('ul', { class: 'items' }, qs.map(l => lessonItem(l, null, { showSubject: true })))) : h('p', { class: 'empty' }, 'No questions yet. Ask one and the answer will appear here.'));
 
     // explorations
     const esec = CAT.explorations.length ? h('section', { class: 'home-section', id: 'explorations' }, h('h2', {}, 'Explorations'),
@@ -717,7 +747,7 @@
         h('button', { onclick: () => { if (confirm('Erase all progress and saved lab code in this browser?')) { Object.keys(localStorage).filter(k => k.startsWith('mn.') && k !== THEME_KEY).forEach(k => ls.del(k)); location.reload(); } } }, 'Reset'),
         file));
 
-    main.append(...[paths, qsec, ssec, esec, rsec, dsec].filter(Boolean));
+    main.append(...[ssec, gsec, qsec, esec, rsec, dsec].filter(Boolean));
     MN.renderMath(main);
   }
   function exportData() {

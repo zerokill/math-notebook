@@ -4,6 +4,11 @@ A personal math course (static site, GitHub Pages: repo zerokill/math-notebook, 
 http://www.zerokill.nl/math-notebook/). The owner asks about subjects or specific questions;
 each answer becomes a lesson or question page in this site.
 
+Organisation (see AUTHORING.md): the site is organised around **learning subjects** (number theory, analysis,
+complex analysis, …), each a syllabus of parts and lessons; that is the primary goal. **Goals** such as
+"why 1 + 2 + 3 + ⋯ = −1/12" are secondary routes that borrow lessons from subjects (steps or detours) and never
+own them. A new topic goes where it belongs mathematically, then gets linked into goals.
+
 - Follow **AUTHORING.md** for every page: reader profile, page structure, components, and the required
   *Further reading* section (cite chapters from `library.html`; add new books there; mark books with
   `data-book` / `data-free` for automatic Amazon and free-online links).

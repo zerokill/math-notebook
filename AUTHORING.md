@@ -17,20 +17,38 @@ around 2010 and is relearning. So:
   Extra practice can go in a separate practice set when asked for.
 - English. Standard terminology, with the symbol and the name both given the first time.
 
+## How the site is organised
+
+- **Subjects** are the courses (Number theory, Analysis, …). Each has ordered **parts**, each part ordered
+  **lessons**. Every lesson lives in exactly one place: its subject is its home, and previous/next
+  on the page follow the subject order.
+- **Goals** (like "Why 1 + 2 + 3 + ⋯ = −1/12") are routes towards one question. They *borrow* lessons
+  from any subject in reading order and never own them. A step can be marked `detour` (worth it, but
+  the goal does not depend on it). Opening a lesson from a goal adds `?goal=<id>` to the URL; the page
+  then shows "Goal · step k of n" and previous/next follow the goal.
+- **Questions** answer one specific question the reader asked. They live in `questions/` and in the
+  `questions` list of the catalog, optionally tagged with a subject.
+
+Where does a new topic go? In the subject (and part) where it belongs mathematically, regardless of which
+goal prompted it. Then add it to any goal that needs it, as a step or a detour.
+
 ## Adding content
 
 1. **Decide the kind.**
-   - *Lesson* (`kind: 'lesson'`): a topic, structured, with exercises. Belongs to a subject, maybe to a path.
-   - *Question* (`kind: 'question'`): answers one specific question the reader asked
-     ("why is 0.999… = 1?"). Shorter, but still with one or more exercises and Further reading.
-2. **Copy** `templates/lesson.html` to `lessons/<subject>/<id>.html`. Set `<body data-lesson="<id>">`
-   and the `<title>`. The header (title, summary, prerequisites, progress) is generated from the catalog: don't write an `<h1>`.
-3. **Register** it in `catalog.js` (`status: 'ready'`, `path`, `prereqs`, `minutes`, `added`).
-   If it fulfils a planned entry, flip that entry to ready instead of adding a new one. Add new
-   subjects or paths when needed.
+   - *Lesson*: a topic, structured, with exercises. Find its subject and part (add a part or subject if
+     none fits); if a `planned` entry already exists, write that one.
+   - *Question*: answers one specific question the reader asked ("why is 0.999… = 1?"). Shorter, but still
+     with one or more exercises and Further reading.
+2. **Copy** `templates/lesson.html` to `lessons/<subject>/<id>.html` (questions: `questions/<id>.html`).
+   Set `<body data-lesson="<id>">` and the `<title>`. The header (title, subject and part, summary,
+   prerequisites, progress, goal banner) is generated from the catalog: don't write an `<h1>`.
+3. **Register** it in `catalog.js`: set `status: 'ready'`, `path`, `prereqs`, `minutes`, `added` on the
+   lesson inside its subject's part (questions: add to `questions` with a `subject` tag). Add it to goals
+   where it helps.
 4. **Check**: `uv run --with playwright scripts/check.py --labs` (first time also
-   `uv run --with playwright playwright install chromium-headless-shell`). It verifies that every quick check
-   accepts its own answer and every lab solution passes its tests.
+   `uv run --with playwright playwright install chromium-headless-shell`). It verifies the catalog (every
+   lesson has one home, goal steps and prerequisites exist), that every quick check accepts its own answer,
+   and that every lab solution passes its tests.
 5. **Commit and push**; GitHub Pages redeploys in about a minute.
 
 Exercise ids are stored in the reader's progress: **never rename an existing exercise id**.
