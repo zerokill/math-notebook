@@ -11,6 +11,7 @@
  *   path      page location relative to the site root (ready lessons only)
  *   prereqs   ids of lessons this one builds on
  *   minutes   rough study time
+ *   optional  true for a side step that the rest of a path does not depend on (shown as "optional")
  *   added     date written (YYYY-MM-DD)
  */
 window.CATALOG = {
@@ -38,7 +39,7 @@ window.CATALOG = {
       lessons: [
         'sums-and-induction', 'convergence', 'numerical-summation', 'modular-arithmetic',
         'distribution-of-primes', 'euler-product', 'power-series', 'divergent-series',
-        'euler-maclaurin', 'complex-functions', 'analytic-continuation', 'smoothed-sums', 'zeta-function',
+        'p-adic-numbers', 'hensel-lemma', 'euler-maclaurin', 'complex-functions', 'analytic-continuation', 'smoothed-sums', 'zeta-function',
       ],
     },
   ],
@@ -64,6 +65,10 @@ window.CATALOG = {
       summary: 'Taylor series, radius of convergence, and what happens at the edge.', prereqs: ['convergence'] },
     { id: 'divergent-series', kind: 'lesson', subject: 'analysis', status: 'planned', title: 'Summing divergent series',
       summary: 'Cesàro and Abel summation, 1 − 1 + 1 − ⋯ = ½, and why no “nice” method can sum 1 + 2 + 3 + ⋯.', prereqs: ['power-series'] },
+    { id: 'p-adic-numbers', kind: 'lesson', subject: 'number-theory', status: 'planned', optional: true, title: 'p-adic numbers: the other way to measure size',
+      summary: 'The p-adic absolute value, ℚₚ as a completion of ℚ like ℝ, expansions infinite to the left, ultrametric geometry, and Ostrowski’s theorem.', prereqs: ['modular-arithmetic', 'convergence'] },
+    { id: 'hensel-lemma', kind: 'lesson', subject: 'number-theory', status: 'planned', optional: true, title: 'Hensel’s lemma: solving equations digit by digit',
+      summary: 'Newton’s method in ℤₚ: lifting solutions mod p to p-adic ones, √−7 in the 2-adics, and why it powers fast modular arithmetic.', prereqs: ['p-adic-numbers'] },
     { id: 'euler-maclaurin', kind: 'lesson', subject: 'numerical', status: 'planned', title: 'Euler–Maclaurin and the Bernoulli numbers',
       summary: 'Sum = integral + corrections. Where −1/12 first shows its face, and Ramanujan’s constant.', prereqs: ['power-series', 'numerical-summation'] },
     { id: 'complex-functions', kind: 'lesson', subject: 'complex', status: 'planned', title: 'Complex functions for engineers',

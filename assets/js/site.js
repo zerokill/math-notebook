@@ -619,7 +619,7 @@
   function stateDot(state) { return h('span', { class: 'st-dot ' + state, title: { done: 'finished', started: 'in progress', new: 'not started', planned: 'planned: not written yet' }[state] }); }
   function lessonItem(l, num) {
     const state = lessonState(l), s = lessonStats(l.id);
-    const right = state === 'planned' ? 'planned' : s.total ? `${s.solved}/${s.total}` : state === 'done' ? 'done' : '';
+    const right = [l.optional ? 'optional' : '', state === 'planned' ? 'planned' : s.total ? `${s.solved}/${s.total}` : state === 'done' ? 'done' : ''].filter(Boolean).join(' · ');
     return h('li', { class: state },
       num != null ? h('span', { class: 'n' }, num) : null,
       stateDot(state),
