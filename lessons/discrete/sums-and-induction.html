@@ -455,7 +455,8 @@ left; here they grow from the right.</p>
 
 <p>If each term is a <em>difference</em> $a_k = b_k - b_{k+1}$, the sum collapses like a folding telescope:</p>
 $$\sum_{k=1}^{n} (b_k - b_{k+1}) = (b_1 - b_2) + (b_2 - b_3) + \cdots + (b_n - b_{n+1}) = b_1 - b_{n+1}.$$
-<p>The art is spotting the difference. Partial fractions help: $\frac{1}{k(k+1)} = \frac{1}{k} - \frac{1}{k+1}$.</p>
+<p>The art is spotting the difference. Partial fractions help: write $\frac{1}{k(k+1)} = \frac{A}{k} + \frac{B}{k+1}$, so
+$1 = A(k+1) + Bk$. Setting $k = 0$ gives $A = 1$, and $k = -1$ gives $B = -1$. That is the same technique as for inverse Laplace transforms.</p>
 
 <div class="predict" id="pr-telescope">
   <p>What happens to $\displaystyle S_n = \frac{1}{1\cdot 2} + \frac{1}{2\cdot 3} + \cdots + \frac{1}{n(n+1)}$ as $n \to \infty$?</p>
@@ -466,7 +467,14 @@ $$\sum_{k=1}^{n} (b_k - b_{k+1}) = (b_1 - b_2) + (b_2 - b_3) + \cdots + (b_n - b
     <li>It approaches $\pi^2/6$.</li>
   </ol>
   <div class="reveal">
-    <p>Telescoping gives $S_n = 1 - \frac{1}{n+1}$, which tends to $1$. (The answer $\pi^2/6$ belongs to a close cousin, $\sum 1/k^2$, and the logarithm to $\sum 1/k$. Both appear later.)</p>
+    <p>It approaches $1$. Here is why, in two steps.</p>
+    <p><strong>1. Split each term into a difference.</strong> $\frac{1}{k(k+1)} = \frac{1}{k} - \frac{1}{k+1}$
+    (check: $\frac{(k+1)-k}{k(k+1)} = \frac{1}{k(k+1)}$).</p>
+    <p><strong>2. Write the sum out.</strong> Each “minus” is cancelled by the “plus” in the next bracket:</p>
+    $$S_n = \Big(1 - \cancel{\tfrac12}\Big) + \Big(\cancel{\tfrac12} - \cancel{\tfrac13}\Big) + \Big(\cancel{\tfrac13} - \cancel{\tfrac14}\Big) + \cdots + \Big(\cancel{\tfrac1n} - \tfrac{1}{n+1}\Big) = 1 - \frac{1}{n+1}.$$
+    <p>Only the first and the last piece have no partner. Check with $n=3$: $\frac12 + \frac16 + \frac1{12} = \frac{6+2+1}{12} = \frac34 = 1 - \frac14$ ✓.
+    As $n\to\infty$, $\frac1{n+1}\to 0$, so $S_n \to 1$.</p>
+    <p>(The answer $\pi^2/6$ belongs to a close cousin, $\sum 1/k^2$, and the logarithm to $\sum 1/k$. Both appear later.)</p>
     <figure class="fig">
       <div class="fig-controls"><label>terms <input type="range" id="tel-n" min="1" max="60" value="12"></label><output for="tel-n"></output><span id="tel-readout"></span></div>
       <canvas id="tel-canvas" style="height:260px"></canvas>
