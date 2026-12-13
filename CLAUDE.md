@@ -17,3 +17,26 @@ own them. A new topic goes where it belongs mathematically, then gets linked int
 - No build step and no npm: plain HTML/CSS/JS; KaTeX and Pyodide come from jsDelivr.
 - Never rename existing exercise ids (they key the reader's saved progress).
 - Local preview: `python3 -m http.server` in the repo root.
+
+## Working with the owner
+
+- **Questions arrive mid-flow**, often as short messages while you are working ("where would the CLT go?",
+  "shouldn't it be 2n−1?"). Answer each one directly, then continue the task.
+- **Decisions: ask in interview form**: use the question tool with 2–4 concrete options, the recommended one
+  first and marked "(Recommended)". Don't bury questions in long prose.
+- **Math in chat is Unicode, never LaTeX**: the owner reads Claude Code in a Rex terminal, which shows `$…$`
+  raw. Write `1/(k(k+1)) = 1/k − 1/(k+1)`, `Σₖ₌₁ⁿ (2k−1) = n²`, `|x|₂ = 2⁻ᵛ`. LaTeX belongs only in the pages.
+- **Show rendered pages with `rex open URL`** (the live page, or `python3 -m http.server` +
+  `rex open http://localhost:PORT` before pushing). It needs Remote Control enabled in the Rex app; if it is
+  refused, give the link instead.
+- **Publish what you change**: run the checks, commit, push, wait for the Pages build, and confirm the live
+  site has it. Tell the owner to hard-refresh (Ctrl+Shift+R) if an update doesn't show: GitHub Pages caches
+  assets for 10 minutes.
+- **When a question reveals a gap, fix the page too**: answer in chat, then improve the lesson so the next
+  reader doesn't get stuck at the same place (see "Worked steps" in AUTHORING.md).
+- **Surprising connections are valued** (e.g. two's complement as 2-adic arithmetic). When a question opens
+  a topic, offer to expand it into a section or lesson, and file it in the subject where it belongs.
+- **Books**: recommendations are welcome, with Amazon search links and free-online links where legal.
+  Verify every URL (YouTube titles via the oEmbed endpoint) before publishing.
+- **Another session may also commit here.** Run `git fetch && git status` before editing, and never
+  overwrite work you didn't write without reading and merging it first.

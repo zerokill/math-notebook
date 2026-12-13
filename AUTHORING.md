@@ -16,6 +16,10 @@ around 2010 and is relearning. So:
 - Lessons are sized for 2–4 study hours a week: about 60–90 minutes each, with a few exercises of each kind.
   Extra practice can go in a separate practice set when asked for.
 - English. Standard terminology, with the symbol and the name both given the first time.
+- **Worked steps: never skip the "obvious" step.** In derivations and solutions, write out the step a
+  returning learner could trip on: substitute explicitly (the new term in an induction step is the summand
+  at k = n+1, so write `2(n+1) − 1 = 2n + 1` before simplifying), write sums out term by term before
+  cancelling (show telescoping with `\cancel{…}`), and end with a small numerical check (n = 2 or 3).
 
 ## How the site is organised
 
