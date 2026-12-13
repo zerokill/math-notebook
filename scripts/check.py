@@ -107,8 +107,11 @@ def static_checks(pages: list[Path]) -> None:
 
 
 def serve():
-    handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(ROOT))
-    handler.log_message = lambda *a: None
+    class Quiet(http.server.SimpleHTTPRequestHandler):
+        def log_message(self, *args):
+            pass
+
+    handler = functools.partial(Quiet, directory=str(ROOT))
     httpd = socketserver.TCPServer(("127.0.0.1", 0), handler)
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
     return httpd, f"http://127.0.0.1:{httpd.server_address[1]}/"
@@ -166,7 +169,7 @@ def browser_checks(pages: list[Path], labs: bool) -> None:
                 if labs:
                     for lab in page.locator(".lab").all():
                         lid = lab.get_attribute("id")
-                        sol = lab.locator(".solution button")
+                        sol = lab.locator(".ex-actions button", has_text="Show solution")
                         if not lab.locator("button.primary").count():
                             lab.locator("button", has_text="Run").click()
                             lab.locator(".status", has_text="Ctrl+Enter").wait_for(timeout=120_000)
@@ -175,7 +178,8 @@ def browser_checks(pages: list[Path], labs: bool) -> None:
                             continue
                         if not sol.count():
                             continue
-                        sol.click()  # copy solution into editor
+                        sol.click()
+                        lab.locator(".solution button", has_text="Copy into editor").click()
                         lab.locator("button.primary").click()
                         lab.locator(".status", has_text="Ctrl+Enter").wait_for(timeout=120_000)
                         if not lab.locator(".out .pass").count():

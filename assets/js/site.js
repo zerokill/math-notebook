@@ -647,7 +647,7 @@
           h('div', { class: 'stat' }, h('div', { class: 'v' }, `${doneCount}/${ready.length}`), h('div', { class: 'k' }, 'lessons finished')),
           h('div', { class: 'stat' }, h('div', { class: 'v' }, solved), h('div', { class: 'k' }, 'exercises solved')),
           h('div', { class: 'stat' }, h('div', { class: 'v' }, reviewItems.length), h('div', { class: 'k' }, 'to review')))),
-      last && last.status === 'ready' ? h('div', { class: 'continue' }, 'Continue where you left off: ', h('a', { href: lessonUrl(last) }, last.title)) : null);
+      last && last.status === 'ready' ? h('div', { class: 'continue' }, 'Continue where you left off: ', h('a', { href: lessonUrl(last) }, last.title)) : '');
 
     // paths
     const paths = h('section', { class: 'home-section', id: 'paths' }, h('h2', {}, 'Paths'),
@@ -717,7 +717,7 @@
         h('button', { onclick: () => { if (confirm('Erase all progress and saved lab code in this browser?')) { Object.keys(localStorage).filter(k => k.startsWith('mn.') && k !== THEME_KEY).forEach(k => ls.del(k)); location.reload(); } } }, 'Reset'),
         file));
 
-    main.append(paths, qsec, ssec, esec, rsec, dsec);
+    main.append(...[paths, qsec, ssec, esec, rsec, dsec].filter(Boolean));
     MN.renderMath(main);
   }
   function exportData() {
