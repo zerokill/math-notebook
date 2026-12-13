@@ -1,0 +1,1383 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zeta Term Explorer</title>
+<style>
+  :root {
+    --bg: #f7f6f2; --panel: #ffffff; --ink: #1d1d1f; --muted: #6b6b70;
+    --grid: #ecebe6; --axis: #b9b8b2; --line: #e2e1dc;
+    --accent: #d9480f; --s: #1971c2; --target: #2b8a3e; --strip: rgba(25,113,194,0.07);
+    --crit: rgba(25,113,194,0.45); --zero: #c2255c;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #121214; --panel: #1b1b1f; --ink: #ececef; --muted: #9a9aa2;
+      --grid: #26262b; --axis: #4a4a52; --line: #2c2c32;
+      --accent: #ff8a4c; --s: #5aa9f0; --target: #63d07a; --strip: rgba(90,169,240,0.08);
+      --crit: rgba(90,169,240,0.5); --zero: #f06595;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #121214; --panel: #1b1b1f; --ink: #ececef; --muted: #9a9aa2;
+    --grid: #26262b; --axis: #4a4a52; --line: #2c2c32;
+    --accent: #ff8a4c; --s: #5aa9f0; --target: #63d07a; --strip: rgba(90,169,240,0.08);
+    --crit: rgba(90,169,240,0.5); --zero: #f06595;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  main { max-width: 1400px; margin: 0 auto; padding: 20px 16px 40px; }
+  h1 { font-size: 22px; margin: 0 0 4px; font-weight: 650; }
+  .sub { color: var(--muted); margin: 0 0 16px; max-width: 80ch; }
+  .math { font-family: "Cambria Math", "STIX Two Math", Georgia, serif; font-style: italic; }
+  .controls {
+    display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center;
+    background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+    padding: 12px 16px; margin-bottom: 16px;
+  }
+  .ctl { display: flex; align-items: center; gap: 8px; }
+  .ctl.grow { flex: 1 1 320px; }
+  .ctl.grow input[type=range] { flex: 1; min-width: 120px; }
+  label { color: var(--muted); white-space: nowrap; }
+  input[type=number] {
+    width: 80px; padding: 4px 6px; border-radius: 6px; border: 1px solid var(--line);
+    background: var(--bg); color: var(--ink); font: inherit;
+  }
+  select, button {
+    padding: 5px 10px; border-radius: 6px; border: 1px solid var(--line);
+    background: var(--bg); color: var(--ink); font: inherit; cursor: pointer;
+  }
+  button:hover, select:hover { border-color: var(--axis); }
+  input[type=range] { accent-color: var(--accent); }
+  button.lock { padding: 3px 7px; font-size: 13px; }
+  button.lock[aria-pressed="true"] { background: var(--s); border-color: var(--s); }
+  .panels { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 860px) { .panels { grid-template-columns: 1fr; } }
+  .panel {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+    overflow: hidden; display: flex; flex-direction: column; min-width: 0;
+  }
+  .panel header {
+    display: flex; justify-content: space-between; align-items: baseline; gap: 8px;
+    padding: 10px 14px; border-bottom: 1px solid var(--line); flex-wrap: wrap;
+  }
+  .panel header h2 { font-size: 15px; margin: 0; font-weight: 600; }
+  .panel header .hint { color: var(--muted); font-size: 12px; }
+  canvas { display: block; width: 100%; height: 520px; touch-action: none; }
+  @media (max-width: 860px) { canvas { height: 380px; } }
+  canvas { cursor: grab; }
+  .plotwrap { position: relative; }
+  .zoombar {
+    position: absolute; top: 10px; right: 10px; display: flex; flex-direction: column; gap: 4px;
+  }
+  .zoombar button {
+    width: 32px; height: 32px; padding: 0; font-size: 17px; line-height: 1;
+    background: var(--panel); box-shadow: 0 1px 3px rgba(0,0,0,0.12);
+  }
+  .readout {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 10px; margin-top: 16px;
+  }
+  .card {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px;
+  }
+  .card .k { color: var(--muted); font-size: 12px; }
+  .card .v { font-variant-numeric: tabular-nums; font-size: 15px; word-break: break-all; }
+  .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: middle; }
+  .note { color: var(--muted); font-size: 13px; margin-top: 14px; max-width: 90ch; }
+  .row2 { margin-top: 24px; }
+  .sect { font-size: 19px; font-weight: 650; margin: 40px 0 4px; }
+  output { font-variant-numeric: tabular-nums; min-width: 3ch; }
+  .explain {
+    padding: 10px 14px; border-top: 1px solid var(--line); font-size: 13px;
+    font-variant-numeric: tabular-nums; min-height: 9em;
+  }
+  .explain table { border-collapse: collapse; margin-top: 4px; }
+  .explain td { padding: 1px 10px 1px 0; }
+  .explain td.num { text-align: right; font-family: ui-monospace, Menlo, monospace; }
+  .explain tr.total td { border-top: 1px solid var(--axis); font-weight: 600; }
+  .pctl {
+    display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center;
+    padding: 8px 14px; border-bottom: 1px solid var(--line);
+  }
+  .pctl input[type=range] { flex: 1; min-width: 120px; }
+  .panel canvas.short { height: 400px; cursor: default; touch-action: pan-y; }
+  @media (max-width: 860px) { .panel canvas.short { height: 320px; } }
+  .legend {
+    display: flex; flex-wrap: wrap; gap: 4px 18px; padding: 8px 14px;
+    border-top: 1px solid var(--line); font-size: 12px; color: var(--muted);
+  }
+  .legend i { display: inline-block; width: 18px; height: 0; border-top: 2.5px solid; vertical-align: middle; margin-right: 6px; }
+  .legend i.dash { border-top-style: dashed; }
+  .legend i.dot { border-top-style: dotted; }
+  .legend i.box { height: 10px; border: 1px solid; opacity: .7; }
+  .warn { color: var(--accent); }
+</style>
+<script>try{var t=localStorage.getItem('mn.theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body>
+<main>
+  <p style="margin:0 0 10px;font-size:13px"><a href="../index.html" style="color:var(--muted);text-decoration:none">← Math Notebook</a></p>
+  <h1>Riemann zeta, one term at a time</h1>
+  <p class="sub">
+    <span class="math">ζ(s) = Σ 1/n<sup>s</sup></span>. Each term <span class="math">n<sup>−s</sup> = n<sup>−a</sup>·e<sup>−ib·ln n</sup></span>
+    is a vector of length <span class="math">n<sup>−a</sup></span> rotated by <span class="math">−b·ln n</span>.
+    Drag <span class="math">s = a + bi</span> on the left; the right shows the first <span class="math">N</span> vectors laid head to tail.
+  </p>
+
+  <div class="controls">
+    <div class="ctl grow">
+      <label for="nRange">Terms N</label>
+      <input id="nRange" type="range" min="1" max="1000" value="10">
+      <input id="nNum" type="number" min="1" max="100000" value="10">
+      <button id="play" title="Animate N">▶ Play</button>
+    </div>
+    <div class="ctl">
+      <label for="aNum">a</label><input id="aNum" type="number" step="0.01" value="1.5">
+      <button class="lock" id="lockA" aria-pressed="false" title="Lock a: s only moves vertically">🔓</button>
+      <label for="bNum">b</label><input id="bNum" type="number" step="0.01" value="6">
+      <button class="lock" id="lockB" aria-pressed="false" title="Lock b: s only moves horizontally">🔓</button>
+    </div>
+    <div class="ctl">
+      <label for="series">Series</label>
+      <select id="series">
+        <option value="zeta">ζ: Σ n⁻ˢ</option>
+        <option value="eta">η: Σ (−1)ⁿ⁺¹ n⁻ˢ</option>
+      </select>
+    </div>
+    <div class="ctl">
+      <label for="zeros">Jump to</label>
+      <select id="zeros"><option value="">nontrivial zero…</option></select>
+    </div>
+    <div class="ctl">
+      <button id="copyLink" title="Copy a link to exactly this view">🔗 Copy link</button>
+    </div>
+  </div>
+
+  <div class="panels">
+    <section class="panel">
+      <header>
+        <h2>Input plane: <span class="math">s = a + bi</span></h2>
+        <span class="hint">drag the dot or click to move s · drag to pan · scroll/pinch to zoom</span>
+      </header>
+      <div class="plotwrap">
+        <canvas id="sCanvas"></canvas>
+        <div class="zoombar" data-for="s">
+          <button data-z="in" title="Zoom in">+</button>
+          <button data-z="out" title="Zoom out">−</button>
+          <button data-z="reset" title="Center on s">⟲</button>
+        </div>
+      </div>
+    </section>
+    <section class="panel">
+      <header>
+        <h2>Output plane: partial sum of the terms</h2>
+        <span class="hint">
+          <label><input id="autofit" type="checkbox" checked> auto-fit</label>
+          · drag to pan · scroll/pinch to zoom
+        </span>
+      </header>
+      <div class="plotwrap">
+        <canvas id="zCanvas"></canvas>
+        <div class="zoombar" data-for="z">
+          <button data-z="in" title="Zoom in">+</button>
+          <button data-z="out" title="Zoom out">−</button>
+          <button data-z="reset" title="Auto-fit">⟲</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="readout">
+    <div class="card"><div class="k">s</div><div class="v" id="rS"></div></div>
+    <div class="card"><div class="k"><span class="swatch" style="background:var(--accent)"></span>term N: <span id="rNlbl"></span></div><div class="v" id="rTerm"></div></div>
+    <div class="card"><div class="k">partial sum S<sub>N</sub></div><div class="v" id="rSum"></div></div>
+    <div class="card"><div class="k"><span class="swatch" style="background:var(--target)"></span><span id="rTlbl">ζ(s)</span> (true value)</div><div class="v" id="rZeta"></div></div>
+    <div class="card"><div class="k">|S<sub>N</sub> − true value|</div><div class="v" id="rErr"></div></div>
+  </div>
+  <p class="note" id="note"></p>
+
+  <div class="panels row2">
+    <section class="panel">
+      <header>
+        <h2>Primes rebuilt from zeros: <span class="math">ψ(x)</span></h2>
+        <span class="hint" id="psiHint"></span>
+      </header>
+      <div class="pctl">
+        <label for="kRange">Zeros K</label>
+        <input id="kRange" type="range" min="0" max="1000" value="20">
+        <input id="kNum" type="number" min="0" max="1000" value="20">
+        <label for="xMax">x up to</label>
+        <select id="xMax"><option>30</option><option selected>50</option><option>100</option><option>200</option></select>
+      </div>
+      <canvas id="psiCanvas" class="short"></canvas>
+      <div class="legend">
+        <span><i style="color:var(--muted)"></i>true ψ(x): jumps by ln p at every prime power pᵏ</span>
+        <span><i style="color:var(--accent)"></i>x − Σ over first K zeros of x<sup>ρ</sup>/ρ − …</span>
+        <span><i class="dash" style="color:var(--s)"></i>smooth trend x</span>
+      </div>
+    </section>
+    <section class="panel">
+      <header>
+        <h2>Gaps between neighbouring zeros</h2>
+        <span class="hint" id="gapHint"></span>
+      </header>
+      <div class="pctl">
+        <label for="gapN">Zeros used</label>
+        <select id="gapN">
+          <option value="100">first 100</option><option value="500">first 500</option>
+          <option value="1000">first 1000</option><option value="2000">first 2000</option>
+          <option value="5000" selected>first 5000</option>
+        </select>
+        <span class="hint" id="gapStat" style="color:var(--muted);font-size:12px"></span>
+      </div>
+      <canvas id="gapCanvas" class="short"></canvas>
+      <div class="legend">
+        <span><i class="box" style="color:var(--s);background:var(--s)"></i>your zeros (normalised gaps)</span>
+        <span><i style="color:var(--accent)"></i>GUE (complex random matrices)</span>
+        <span><i class="dash" style="color:var(--target)"></i>GOE (real, e.g. helium)</span>
+        <span><i class="dot" style="color:var(--muted)"></i>Poisson (independent points)</span>
+      </div>
+    </section>
+  </div>
+  <p class="note">
+    <b>Left:</b> Riemann's explicit formula <span class="math">ψ(x) = x − Σ<sub>ρ</sub> x<sup>ρ</sup>/ρ − ln 2π − ½ ln(1 − x<sup>−2</sup>)</span>.
+    Each zero <span class="math">ρ = ½ + it</span> (paired with its mirror <span class="math">½ − it</span>) adds a wave
+    <span class="math">√x · cos(t·ln x − φ)</span>. Raise K and the smooth curve sharpens into the staircase of the primes.
+    <b>Right:</b> zeros are unfolded with <span class="math">θ(t)/π</span> so the average gap is 1, then the gaps are histogrammed.
+    Notice the empty region near 0: zeros repel each other, as GUE predicts and Poisson does not.
+    All zeros are computed live in your browser (Riemann–Siegel formula, the low ones refined with the exact ζ).
+  </p>
+
+  <h2 class="sect">Why does 1 + 2 + 3 + 4 + … “equal” −1/12?</h2>
+  <p class="sub">
+    As an ordinary sum it doesn't: it grows without bound. But dampen the terms smoothly, as
+    <span class="math">Σ n·η(n/N)</span> with any smooth cutoff <span class="math">η</span> that starts at 1,
+    and the result is always <span class="math">(area under the curve) − 1/12 + (something that vanishes as N grows)</span>.
+    The area depends on the cutoff, but the −1/12 doesn't. It's the same number as <span class="math">ζ(−1)</span>.
+  </p>
+  <div class="panels row3">
+    <section class="panel">
+      <header>
+        <h2>Bars <span class="math">n·η(n/N)</span> vs. area under <span class="math">x·η(x/N)</span></h2>
+      </header>
+      <div class="pctl">
+        <label for="mRange">Cutoff scale N</label>
+        <input id="mRange" type="range" min="1" max="30" step="0.1" value="4">
+        <output id="mOut">4.0</output>
+        <label for="cutoff">Cutoff η</label>
+        <select id="cutoff">
+          <option value="gauss" selected>Gaussian e^(−x²)</option>
+          <option value="exp">exponential e^(−x)</option>
+          <option value="bump">smooth bump</option>
+          <option value="sharp">sharp: stop at N</option>
+        </select>
+      </div>
+      <canvas id="barCanvas" class="short"></canvas>
+      <div class="legend">
+        <span><i class="box" style="color:var(--s);background:var(--s)"></i>bars: the terms, centred on n</span>
+        <span><i style="color:var(--ink)"></i>smooth curve</span>
+        <span><i class="box" style="color:var(--accent);background:var(--accent)"></i>area the bars miss in [0, ½] ≈ 1/8</span>
+      </div>
+    </section>
+    <section class="panel">
+      <header>
+        <h2>Sum − area, as N grows</h2>
+        <span class="hint">every smooth cutoff settles on −1/12</span>
+      </header>
+      <div class="pctl">
+        <span id="m12Stat" style="color:var(--muted);font-size:12px;flex:1"></span>
+        <button id="goMinus1" title="Set s = −1 in the zeta plots at the top">Show s = −1 above ↑</button>
+      </div>
+      <canvas id="m12Canvas" class="short"></canvas>
+      <div class="legend">
+        <span><i style="color:var(--accent)"></i>Gaussian</span>
+        <span><i style="color:var(--target)"></i>exponential</span>
+        <span><i style="color:var(--zero)"></i>smooth bump</span>
+        <span><i class="dot" style="color:var(--muted)"></i>sharp cutoff (runs away like N/2)</span>
+        <span><i class="dash" style="color:var(--s)"></i>−1/12</span>
+      </div>
+    </section>
+  </div>
+  <div class="readout">
+    <div class="card"><div class="k">sum of bars Σ n·η(n/N)</div><div class="v" id="mSum"></div></div>
+    <div class="card"><div class="k">area under curve ∫₀^∞ x·η(x/N) dx</div><div class="v" id="mArea"></div></div>
+    <div class="card"><div class="k">sum − area</div><div class="v" id="mDiff"></div></div>
+    <div class="card"><div class="k">= −(missing piece in [0,½]) + (bend bonus)</div><div class="v" id="mParts"></div></div>
+  </div>
+  <p class="note">
+    <b>Where the −1/12 comes from.</b> Each bar has width 1 and is centred on n, so together the bars cover x ≥ ½.
+    Wherever the curve is a straight line, a centred bar has exactly the same area as the strip under the curve.
+    That leaves two mismatches. <b>(1)</b> The bars miss the strip from 0 to ½. There the curve is ≈ x, so that area is ≈ ½·½·½ = <b>1/8</b>.
+    <b>(2)</b> Where the curve bends over, a centred bar sticks out a little above it. Together these overshoots add up to
+    (1/24)·(change in slope) = (1/24)·(1 − 0) = <b>1/24</b>.
+    So sum − area = −1/8 + 1/24 = <b>−1/12</b>, and nothing in this argument depends on which smooth cutoff you chose.
+    A <i>sharp</i> cutoff breaks this: the curve's sudden drop at N leaves half a bar of height N sticking out, which adds ≈ N/2.
+    So the "infinite part" (the area, ∝ N²) depends on how you cut off, and −1/12 is the part that stays the same.
+    This is the same value as ζ(−1), the analytic continuation at s = −1.
+  </p>
+
+  <h2 class="sect">Two more roads to −1/12</h2>
+  <p class="sub">
+    Fading is one way to get the number. Two completely different methods give the same result.
+    <b>Analytic continuation</b> extends <span class="math">ζ(s) = Σ n<sup>−s</sup></span> smoothly beyond where the series works, then evaluates it at s = −1.
+    <b>Ramanujan's method</b> strips every partial sum of its predictable growth, and what's left over is a constant.
+  </p>
+  <div class="panels row4">
+    <section class="panel">
+      <header>
+        <h2>Analytic continuation: <span class="math">ζ(s)</span> for real s</h2>
+      </header>
+      <div class="pctl">
+        <label for="acS">s</label>
+        <input id="acS" type="range" min="-4" max="4" step="0.05" value="-1">
+        <output id="acOut">−1.00</output>
+        <label for="acN">series terms N</label>
+        <select id="acN"><option>5</option><option selected>20</option><option>100</option></select>
+      </div>
+      <canvas id="acCanvas" class="short"></canvas>
+      <div class="legend">
+        <span><i style="color:var(--ink)"></i>ζ(s): the one smooth extension</span>
+        <span><i style="color:var(--accent)"></i>partial sum 1 + 2<sup>−s</sup> + … + N<sup>−s</sup></span>
+        <span><i class="dash" style="color:var(--target)"></i>η route (works for s &gt; 0)</span>
+        <span><i class="dot" style="color:var(--s)"></i>mirror s ↔ 1 − s</span>
+      </div>
+      <div class="explain" id="acExplain"></div>
+    </section>
+    <section class="panel">
+      <header>
+        <h2>Ramanujan: subtract the growth, keep the constant</h2>
+      </header>
+      <div class="pctl">
+        <label for="raP">Series</label>
+        <select id="raP">
+          <option value="0">1 + 1 + 1 + …</option>
+          <option value="1" selected>1 + 2 + 3 + …</option>
+          <option value="2">1 + 4 + 9 + …</option>
+          <option value="3">1 + 8 + 27 + …</option>
+        </select>
+        <label for="raN">N</label>
+        <input id="raN" type="range" min="1" max="12" step="1" value="4">
+        <output id="raOut">4</output>
+      </div>
+      <canvas id="raCanvas" class="short"></canvas>
+      <div class="legend">
+        <span><i class="box" style="color:var(--accent);background:var(--accent)"></i>partial sums S(N)</span>
+        <span><i style="color:var(--ink)"></i>smooth growth G(N)</span>
+        <span><i class="box" style="color:var(--target);background:var(--target)"></i>S(N) − G(N) (bottom)</span>
+        <span><i class="box" style="color:var(--muted);background:var(--muted)"></i>stopping after f(N)/2</span>
+      </div>
+      <div class="explain" id="raExplain"></div>
+    </section>
+  </div>
+  <p class="note">
+    <b>Why analytic continuation gives one answer.</b> A function that is smooth in the complex sense (analytic) is rigid.
+    Its values on any small stretch fix it everywhere, the way a few coefficients fix a polynomial.
+    So there is exactly <i>one</i> analytic function that agrees with Σ n<sup>−s</sup> where the series converges,
+    and "ζ(−1)" means the value of that function. The η series and the mirror formula
+    <span class="math">ζ(s) = 2<sup>s</sup>π<sup>s−1</sup> sin(πs/2) Γ(1−s) ζ(1−s)</span> are just two ways to <i>compute</i> it.
+    At s = −1 the mirror points at s = 2, so ζ(−1) is built from ζ(2) = π²/6 (the Basel sum 1 + ¼ + 1/9 + …).
+    In the complex plots at the top, this is the "centre of the spiral".
+    <br><b>Why Ramanujan's method works.</b> The Euler–Maclaurin formula says every partial sum is
+    <span class="math">S(N) = ∫₀ᴺ f + f(N)/2 + (B₂/2!) f′(N) + (B₄/4!) f‴(N) + … + C</span>.
+    Everything except C is built from the endpoint N, so it is "how the sum grows". Ramanujan (in his 1913 letter to Hardy) called C the sum of the series.
+    For f(n) = n the growth is N²/2 + N/2 + 1/12, while the actual partial sums are N(N+1)/2. The gap is −1/12 for <i>every</i> N.
+  </p>
+</main>
+
+<script>
+(() => {
+  // ---------- complex helpers ----------
+  const add = (p, q) => [p[0] + q[0], p[1] + q[1]];
+  const sub = (p, q) => [p[0] - q[0], p[1] - q[1]];
+  const mul = (p, q) => [p[0] * q[0] - p[1] * q[1], p[0] * q[1] + p[1] * q[0]];
+  const div = (p, q) => { const d = q[0] * q[0] + q[1] * q[1]; return [(p[0] * q[0] + p[1] * q[1]) / d, (p[1] * q[0] - p[0] * q[1]) / d]; };
+  const scl = (p, k) => [p[0] * k, p[1] * k];
+  const abs = p => Math.hypot(p[0], p[1]);
+  // n^{-s} for real n > 0
+  const powNeg = (n, a, b) => { const L = Math.log(n), m = Math.exp(-a * L), t = -b * L; return [m * Math.cos(t), m * Math.sin(t)]; };
+
+  // ζ(s) by Euler–Maclaurin summation (valid for all s ≠ 1)
+  const B2 = [1/6, -1/30, 1/42, -1/30, 5/66, -691/2730, 7/6, -3617/510, 43867/798, -174611/330, 854513/138, -236364091/2730];
+  function zeta(a, b) {
+    const s = [a, b];
+    if (Math.abs(a - 1) < 1e-12 && Math.abs(b) < 1e-12) return null;
+    const N = Math.ceil(abs(s)) + 20;
+    let sum = [0, 0];
+    for (let n = 1; n < N; n++) sum = add(sum, powNeg(n, a, b));
+    const Ns = powNeg(N, a, b);                       // N^{-s}
+    sum = add(sum, div(scl(Ns, N), sub(s, [1, 0]))); // N^{1-s}/(s-1)
+    sum = add(sum, scl(Ns, 0.5));
+    let poch = s.slice(), fact = 2; // s(s+1)...(s+2k-2), (2k)!
+    for (let k = 1; k <= B2.length; k++) {
+      const term = scl(mul(poch, Ns), B2[k - 1] / fact * Math.pow(N, 1 - 2 * k));
+      sum = add(sum, term);
+      poch = mul(mul(poch, [a + 2 * k - 1, b]), [a + 2 * k, b]);
+      fact *= (2 * k + 1) * (2 * k + 2);
+    }
+    return sum;
+  }
+  // η(s) = (1 − 2^{1−s}) ζ(s)
+  function eta(a, b) {
+    if (Math.abs(a - 1) < 1e-12 && Math.abs(b) < 1e-12) return [Math.LN2, 0];
+    const z = zeta(a, b);
+    const two = scl(powNeg(2, a, b), 2); // 2^{1-s}
+    return mul(sub([1, 0], two), z);
+  }
+
+  // ---------- zeros on the critical line ----------
+  // Z(t) = e^{iθ(t)} ζ(½+it) is real, and its sign changes are the zeros.
+  const TWO_PI = 2 * Math.PI;
+  const theta = t => t / 2 * Math.log(t / TWO_PI) - t / 2 - Math.PI / 8 + 1 / (48 * t) + 7 / (5760 * t * t * t);
+  // Riemann–Siegel formula with the first correction term (fast, accurate for t ≳ 10)
+  function Zrs(t) {
+    const tau = Math.sqrt(t / TWO_PI), m = Math.floor(tau), th = theta(t);
+    let s = 0;
+    for (let n = 1; n <= m; n++) s += Math.cos(th - t * Math.log(n)) / Math.sqrt(n);
+    let p = tau - m, c = Math.cos(TWO_PI * p);
+    if (Math.abs(c) < 1e-9) { p += 1e-7; c = Math.cos(TWO_PI * p); }
+    const C0 = Math.cos(TWO_PI * (p * p - p - 1 / 16)) / c;
+    return 2 * s + (m % 2 ? 1 : -1) * C0 / Math.sqrt(tau);
+  }
+  // exact Z(t) from the Euler–Maclaurin ζ (slower, used to polish low zeros)
+  function Zex(t) { const z = zeta(0.5, t), th = theta(t); return Math.cos(th) * z[0] - Math.sin(th) * z[1]; }
+  function bisect(F, a, b, fa, iters) {
+    for (let i = 0; i < iters; i++) { const m = (a + b) / 2, fm = F(m); if (fa * fm <= 0) b = m; else { a = m; fa = fm; } }
+    return (a + b) / 2;
+  }
+  function illinois(F, a, b, fa, fb, iters) {
+    let side = 0, c = a;
+    for (let i = 0; i < iters; i++) {
+      c = (a * fb - b * fa) / (fb - fa);
+      const fc = F(c);
+      if (fc === 0 || Math.abs(b - a) < 1e-12) return c;
+      if (fc * fb > 0) { b = c; fb = fc; if (side === -1) fa /= 2; side = -1; }
+      else { a = c; fa = fc; if (side === 1) fb /= 2; side = 1; }
+    }
+    return c;
+  }
+  const REFINE_BELOW = 1000;
+  function refineZero(a, b, fa) {
+    let r = bisect(Zrs, a, b, fa, 44);
+    if (r < REFINE_BELOW) {
+      const w = 0.02 + 0.5 / r, lo = r - w, hi = r + w, flo = Zex(lo), fhi = Zex(hi);
+      if (flo * fhi < 0) r = illinois(Zex, lo, hi, flo, fhi, 30);
+    }
+    return r;
+  }
+  // generator: pushes zeros (imaginary parts) into `out`, yields every few zeros
+  function* zeroScanner(out, max) {
+    let t = 10, f = Zrs(t);
+    while (out.length < max) {
+      const h = TWO_PI / Math.log(t / TWO_PI) / 16;   // 1/16 of the local mean gap
+      const t2 = t + h, f2 = Zrs(t2);
+      if (f * f2 < 0) { out.push(refineZero(t, t2, f)); if (out.length % 10 === 0) yield; }
+      t = t2; f = f2;
+    }
+  }
+
+  const ZEROS = [14.134725142, 21.022039639, 25.010857580, 30.424876126, 32.935061588,
+    37.586178159, 40.918719012, 43.327073281, 48.005150881, 49.773832478,
+    52.970321478, 56.446247697, 59.347044003, 60.831778525, 65.112544048];
+
+  // ---------- state ----------
+  const st = {
+    a: 1.5, b: 6, N: 10, series: 'zeta', lockA: false, lockB: false,
+    sView: { cx: 0.5, cy: 10, scale: 18 },  // px per unit
+    zView: { cx: 1, cy: 0, scale: 120 },
+    autofit: true,
+    K: 20, xMax: 50, gapN: 5000,   // lower panels
+  };
+  const zeroT = [];        // imaginary parts of zeros, filled in the background
+  let zeroDone = false;
+
+  const $ = id => document.getElementById(id);
+  const sCanvas = $('sCanvas'), zCanvas = $('zCanvas');
+  const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+
+  ZEROS.forEach((t, i) => {
+    const o = document.createElement('option');
+    o.value = t; o.textContent = `ρ${i + 1} = ½ + ${t.toFixed(4)}i`;
+    $('zeros').appendChild(o);
+  });
+
+  // ---------- canvas plumbing ----------
+  function fitCanvas(c) {
+    const r = c.getBoundingClientRect(), d = window.devicePixelRatio || 1;
+    const w = Math.round(r.width * d), h = Math.round(r.height * d);
+    if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+    const ctx = c.getContext('2d');
+    ctx.setTransform(d, 0, 0, d, 0, 0);
+    return { ctx, w: r.width, h: r.height };
+  }
+  const toPx = (v, w, h, p) => [w / 2 + (p[0] - v.cx) * v.scale, h / 2 - (p[1] - v.cy) * v.scale];
+  const toWorld = (v, w, h, x, y) => [v.cx + (x - w / 2) / v.scale, v.cy - (y - h / 2) / v.scale];
+
+  function niceStep(scale) {
+    const target = 70 / scale; // ~70px between grid lines
+    const p = Math.pow(10, Math.floor(Math.log10(target)));
+    for (const m of [1, 2, 5, 10]) if (m * p >= target) return m * p;
+    return 10 * p;
+  }
+  const fmtTick = (x, step) => {
+    const dec = Math.max(0, -Math.floor(Math.log10(step) + 1e-9));
+    return (Math.abs(x) < step / 2 ? 0 : x).toFixed(dec);
+  };
+
+  function drawGrid(ctx, v, w, h, imagLabel) {
+    const step = niceStep(v.scale);
+    const [x0, y1] = toWorld(v, w, h, 0, 0), [x1, y0] = toWorld(v, w, h, w, h);
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = css('--grid');
+    ctx.beginPath();
+    for (let x = Math.ceil(x0 / step) * step; x <= x1; x += step) { const px = Math.round(toPx(v, w, h, [x, 0])[0]) + 0.5; ctx.moveTo(px, 0); ctx.lineTo(px, h); }
+    for (let y = Math.ceil(y0 / step) * step; y <= y1; y += step) { const py = Math.round(toPx(v, w, h, [0, y])[1]) + 0.5; ctx.moveTo(0, py); ctx.lineTo(w, py); }
+    ctx.stroke();
+    // axes
+    const [ox, oy] = toPx(v, w, h, [0, 0]);
+    ctx.strokeStyle = css('--axis'); ctx.beginPath();
+    ctx.moveTo(0, Math.round(oy) + 0.5); ctx.lineTo(w, Math.round(oy) + 0.5);
+    ctx.moveTo(Math.round(ox) + 0.5, 0); ctx.lineTo(Math.round(ox) + 0.5, h);
+    ctx.stroke();
+    // labels
+    ctx.fillStyle = css('--muted'); ctx.font = '11px system-ui, sans-serif';
+    const ly = Math.min(Math.max(oy + 4, 4), h - 16), lx = Math.min(Math.max(ox + 4, 4), w - 50);
+    ctx.textBaseline = 'top';
+    for (let x = Math.ceil(x0 / step) * step; x <= x1; x += step) {
+      if (Math.abs(x) < step / 2) continue;
+      ctx.fillText(fmtTick(x, step), toPx(v, w, h, [x, 0])[0] + 3, ly);
+    }
+    ctx.textBaseline = 'middle';
+    for (let y = Math.ceil(y0 / step) * step; y <= y1; y += step) {
+      if (Math.abs(y) < step / 2) continue;
+      ctx.fillText(fmtTick(y, step) + 'i', lx, toPx(v, w, h, [0, y])[1]);
+    }
+    ctx.textBaseline = 'alphabetic';
+    ctx.fillText('Re', w - 22, Math.min(Math.max(oy - 6, 12), h - 4));
+    ctx.fillText('Im', Math.min(Math.max(ox + 6, 4), w - 20), 12);
+  }
+
+  // ---------- input plane ----------
+  function drawS() {
+    const { ctx, w, h } = fitCanvas(sCanvas), v = st.sView;
+    ctx.clearRect(0, 0, w, h);
+    // critical strip 0 < Re < 1
+    const [sx0] = toPx(v, w, h, [0, 0]), [sx1] = toPx(v, w, h, [1, 0]);
+    ctx.fillStyle = css('--strip'); ctx.fillRect(sx0, 0, sx1 - sx0, h);
+    drawGrid(ctx, v, w, h);
+    // critical line
+    const [cx] = toPx(v, w, h, [0.5, 0]);
+    ctx.strokeStyle = css('--crit'); ctx.setLineDash([5, 4]); ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(cx, 0); ctx.lineTo(cx, h); ctx.stroke(); ctx.setLineDash([]);
+    // Re = 1 line (series converges to the right of this)
+    const [ox1] = toPx(v, w, h, [1, 0]);
+    ctx.strokeStyle = css('--axis'); ctx.setLineDash([2, 4]);
+    ctx.beginPath(); ctx.moveTo(ox1, 0); ctx.lineTo(ox1, h); ctx.stroke(); ctx.setLineDash([]);
+    // zeros (and conjugates)
+    ctx.fillStyle = css('--zero');
+    for (const t of (zeroT.length ? zeroT : ZEROS)) for (const sg of [1, -1]) {
+      const [x, y] = toPx(v, w, h, [0.5, sg * t]);
+      if (y < -5 || y > h + 5) continue;
+      ctx.beginPath(); ctx.arc(x, y, 3, 0, 7); ctx.fill();
+    }
+    // trivial zeros
+    for (let k = -2; k >= -40; k -= 2) {
+      const [x, y] = toPx(v, w, h, [k, 0]);
+      if (x < -5) break;
+      ctx.beginPath(); ctx.arc(x, y, 3, 0, 7); ctx.fill();
+    }
+    // pole at s = 1
+    const [px, py] = toPx(v, w, h, [1, 0]);
+    ctx.strokeStyle = css('--muted'); ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(px - 4, py - 4); ctx.lineTo(px + 4, py + 4); ctx.moveTo(px + 4, py - 4); ctx.lineTo(px - 4, py + 4); ctx.stroke();
+    // track s is locked to
+    const [x, y] = toPx(v, w, h, [st.a, st.b]);
+    if ((st.lockA || st.lockB) && !(st.lockA && st.lockB)) {
+      ctx.strokeStyle = css('--s'); ctx.lineWidth = 2; ctx.globalAlpha = 0.5;
+      ctx.beginPath();
+      if (st.lockA) { ctx.moveTo(x, 0); ctx.lineTo(x, h); } else { ctx.moveTo(0, y); ctx.lineTo(w, y); }
+      ctx.stroke(); ctx.globalAlpha = 1;
+    }
+    // s handle
+    ctx.fillStyle = css('--s');
+    ctx.beginPath(); ctx.arc(x, y, 7, 0, 7); ctx.fill();
+    ctx.strokeStyle = css('--panel'); ctx.lineWidth = 2; ctx.stroke();
+    ctx.font = '600 13px system-ui, sans-serif'; ctx.fillStyle = css('--ink');
+    ctx.fillText('s', x + 10, y - 8);
+    // legend
+    ctx.font = '11px system-ui, sans-serif'; ctx.fillStyle = css('--muted');
+    ctx.fillText('shaded: critical strip · dashed: Re(s)=½ · dots: zeros of ζ · ×: pole at s=1', 8, h - 8);
+  }
+
+  // ---------- output plane ----------
+  function computeChain() {
+    const pts = [[0, 0]];
+    let p = [0, 0];
+    for (let n = 1; n <= st.N; n++) {
+      let t = powNeg(n, st.a, st.b);
+      if (st.series === 'eta' && n % 2 === 0) t = scl(t, -1);
+      p = add(p, t);
+      pts.push(p);
+    }
+    return pts;
+  }
+
+  function autoFit(pts, target, w, h) {
+    let x0 = 0, x1 = 0, y0 = 0, y1 = 0;
+    const all = target ? pts.concat([target]) : pts;
+    for (const [x, y] of all) {
+      if (!isFinite(x) || !isFinite(y)) continue;
+      x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
+    }
+    const spanX = Math.max(x1 - x0, 1e-6), spanY = Math.max(y1 - y0, 1e-6);
+    const scale = Math.min((w - 60) / spanX, (h - 60) / spanY);
+    st.zView = { cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, scale: Math.min(Math.max(scale, 1e-6), 1e6) };
+  }
+
+  function arrow(ctx, a, b, color, width) {
+    const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy);
+    ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = width;
+    ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+    if (L < 6) return;
+    const hl = Math.min(10, L * 0.35) + width, ang = Math.atan2(dy, dx);
+    ctx.beginPath();
+    ctx.moveTo(b[0], b[1]);
+    ctx.lineTo(b[0] - hl * Math.cos(ang - 0.4), b[1] - hl * Math.sin(ang - 0.4));
+    ctx.lineTo(b[0] - hl * Math.cos(ang + 0.4), b[1] - hl * Math.sin(ang + 0.4));
+    ctx.closePath(); ctx.fill();
+  }
+
+  function drawZ(pts, target) {
+    const { ctx, w, h } = fitCanvas(zCanvas);
+    if (st.autofit) autoFit(pts, target, w, h);
+    const v = st.zView;
+    ctx.clearRect(0, 0, w, h);
+    drawGrid(ctx, v, w, h);
+    const dark = matchMedia('(prefers-color-scheme: dark)').matches && document.documentElement.dataset.theme !== 'light' || document.documentElement.dataset.theme === 'dark';
+    const N = pts.length - 1;
+    // all but last vector: blue → purple gradient, thinner as n grows
+    for (let n = 1; n < N; n++) {
+      const f = N > 2 ? (n - 1) / (N - 2) : 0;
+      const hue = 205 + 85 * f;
+      const col = `hsl(${hue} ${dark ? 70 : 60}% ${dark ? 62 : 45}%)`;
+      arrow(ctx, toPx(v, w, h, pts[n - 1]), toPx(v, w, h, pts[n]), col, N > 200 ? 1 : 1.6);
+    }
+    // the latest (N-th) vector, highlighted
+    arrow(ctx, toPx(v, w, h, pts[N - 1]), toPx(v, w, h, pts[N]), css('--accent'), 2.6);
+    // true value
+    if (target) {
+      const [tx, ty] = toPx(v, w, h, target);
+      ctx.strokeStyle = css('--target'); ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(tx, ty, 7, 0, 7); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(tx - 11, ty); ctx.lineTo(tx + 11, ty); ctx.moveTo(tx, ty - 11); ctx.lineTo(tx, ty + 11); ctx.stroke();
+      ctx.fillStyle = css('--target'); ctx.font = '600 12px system-ui, sans-serif';
+      ctx.fillText(st.series === 'eta' ? 'η(s)' : 'ζ(s)', tx + 10, ty + 18);
+    }
+    // tip
+    const [ex, ey] = toPx(v, w, h, pts[N]);
+    ctx.fillStyle = css('--accent'); ctx.beginPath(); ctx.arc(ex, ey, 4, 0, 7); ctx.fill();
+    ctx.font = '600 12px system-ui, sans-serif'; ctx.fillText('S' + N, ex + 8, ey - 8);
+  }
+
+  // ---------- update ----------
+  const fmtC = (p, d = 6) => {
+    if (!p) return '∞ (pole)';
+    const [x, y] = p;
+    if (!isFinite(x) || !isFinite(y)) return '—';
+    const f = t => Math.abs(t) >= 1e6 || (Math.abs(t) < 1e-4 && t !== 0) ? t.toExponential(3) : t.toFixed(d);
+    return `${f(x)} ${y < 0 ? '−' : '+'} ${f(Math.abs(y))}i`;
+  };
+
+  // ---------- URL state ----------
+  const r4 = x => +(+x).toPrecision(6);
+  let urlTimer = null;
+  function stateToQuery() {
+    const q = new URLSearchParams();
+    q.set('a', +st.a.toFixed(6)); q.set('b', +st.b.toFixed(6)); q.set('N', st.N);
+    if (st.series !== 'zeta') q.set('series', st.series);
+    const lk = (st.lockA ? 'a' : '') + (st.lockB ? 'b' : '');
+    if (lk) q.set('lock', lk);
+    q.set('sv', [st.sView.cx, st.sView.cy, st.sView.scale].map(r4).join(','));
+    if (!st.autofit) q.set('zv', [st.zView.cx, st.zView.cy, st.zView.scale].map(r4).join(','));
+    if (st.K !== 20) q.set('K', st.K);
+    if (st.xMax !== 50) q.set('x', st.xMax);
+    if (st.gapN !== 5000) q.set('gaps', st.gapN);
+    return q.toString().replace(/%2C/g, ',');
+  }
+  function syncUrl() {
+    clearTimeout(urlTimer);
+    urlTimer = setTimeout(() => {
+      try { history.replaceState(null, '', location.pathname + '?' + stateToQuery()); } catch (_) {}
+    }, 150);
+  }
+  function loadFromUrl() {
+    const q = new URLSearchParams(location.search);
+    const num = (k, d) => { const v = parseFloat(q.get(k)); return isFinite(v) ? v : d; };
+    const view = k => {
+      const p = (q.get(k) || '').split(',').map(Number);
+      return p.length === 3 && p.every(isFinite) && p[2] > 0 ? { cx: p[0], cy: p[1], scale: p[2] } : null;
+    };
+    st.a = num('a', st.a); st.b = num('b', st.b);
+    st.N = Math.max(1, Math.min(100000, Math.round(num('N', st.N))));
+    if (['zeta', 'eta'].includes(q.get('series'))) st.series = q.get('series');
+    const lk = q.get('lock') || '';
+    setLock('lockA', lk.includes('a')); setLock('lockB', lk.includes('b'));
+    const sv = view('sv'); if (sv) st.sView = sv;
+    const zv = view('zv'); if (zv) { st.zView = zv; st.autofit = false; }
+    $('series').value = st.series; $('autofit').checked = st.autofit;
+    $('nNum').value = st.N; $('nRange').value = Math.min(st.N, 1000);
+    st.K = Math.max(0, Math.min(1000, Math.round(num('K', st.K))));
+    if (['30', '50', '100', '200'].includes(q.get('x'))) st.xMax = +q.get('x');
+    if (['100', '500', '1000', '2000', '5000'].includes(q.get('gaps'))) st.gapN = +q.get('gaps');
+    $('kNum').value = st.K; $('kRange').value = st.K;
+    $('xMax').value = st.xMax; $('gapN').value = st.gapN;
+  }
+  $('copyLink').addEventListener('click', () => {
+    const url = location.origin + location.pathname + '?' + stateToQuery();
+    const done = ok => {
+      $('copyLink').textContent = ok ? '✓ Copied' : '✗ Copy failed';
+      setTimeout(() => { $('copyLink').textContent = '🔗 Copy link'; }, 1500);
+    };
+    const fallback = () => {
+      const ta = document.createElement('textarea');
+      ta.value = url; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      let ok = false; try { ok = document.execCommand('copy'); } catch (_) {}
+      ta.remove(); done(ok);
+      if (!ok) prompt('Copy this link:', url);
+    };
+    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(url).then(() => done(true), fallback);
+    else fallback();
+  });
+
+  function render() {
+    syncUrl();
+    const pts = computeChain();
+    const target = st.series === 'eta' ? eta(st.a, st.b) : zeta(st.a, st.b);
+    drawS(); drawZ(pts, target);
+    const N = st.N, S = pts[N];
+    let t = powNeg(N, st.a, st.b); if (st.series === 'eta' && N % 2 === 0) t = scl(t, -1);
+    $('rS').textContent = fmtC([st.a, st.b], 4);
+    $('rNlbl').textContent = (st.series === 'eta' ? `${N % 2 ? '+' : '−'}` : '') + `${N}^(−s)`;
+    $('rTerm').textContent = fmtC(t) + `   (|·| = ${abs(t).toPrecision(4)})`;
+    $('rSum').textContent = fmtC(S);
+    $('rTlbl').textContent = st.series === 'eta' ? 'η(s)' : 'ζ(s)';
+    $('rZeta').textContent = fmtC(target);
+    $('rErr').textContent = target ? abs(sub(S, target)).toPrecision(4) : '—';
+    const conv = st.series === 'eta' ? 0 : 1;
+    $('note').innerHTML = Math.abs(st.b) < 1e-9 && st.a < 1 && st.series === 'zeta'
+      ? `<span class="warn">s is real and ≤ 1: there is no spin, so every vector points right and the sum runs off to +∞.</span> ` +
+        `Yet the analytically continued value (green) is finite: ζ(${+st.a.toFixed(3)}) = ${target ? target[0].toFixed(6) : '∞'}.` +
+        (Math.abs(st.a + 1) < 1e-9 ? ` At s = −1 this is the famous 1 + 2 + 3 + … “=” −1/12 (see the section below).` : '')
+      : st.a > conv
+      ? `Re(s) = ${st.a.toFixed(3)} &gt; ${conv}: the series converges, so the chain spirals into the green target as N grows.`
+      : `<span class="warn">Re(s) = ${st.a.toFixed(3)} ≤ ${conv}: this series does not converge here.</span> ` +
+        (st.series === 'zeta'
+          ? `The chain spirals outward forever; ζ(s) here only exists through analytic continuation. Switch to the η series to see convergence inside the critical strip (0 &lt; Re(s) ≤ 1).`
+          : `The terms don't shrink, so the partial sums never settle. The green marker is the analytically continued value.`);
+  }
+
+  // ---------- inputs ----------
+  function setN(n) {
+    n = Math.max(1, Math.min(100000, Math.round(n) || 1));
+    st.N = n; $('nNum').value = n; $('nRange').value = Math.min(n, 1000);
+    render();
+  }
+  function setS(a, b) {
+    st.a = +a; st.b = +b;
+    $('aNum').value = +st.a.toFixed(4); $('bNum').value = +st.b.toFixed(4);
+    render();
+  }
+  $('nRange').addEventListener('input', e => setN(+e.target.value));
+  $('nNum').addEventListener('input', e => setN(+e.target.value));
+  $('aNum').addEventListener('change', e => setS(+e.target.value, st.b));
+  $('bNum').addEventListener('change', e => setS(st.a, +e.target.value));
+  $('series').addEventListener('change', e => { st.series = e.target.value; render(); });
+  function setLock(key, on) {
+    st[key] = on;
+    $(key).setAttribute('aria-pressed', on);
+    $(key).textContent = on ? '🔒' : '🔓';
+  }
+  for (const key of ['lockA', 'lockB']) $(key).addEventListener('click', () => { setLock(key, !st[key]); render(); });
+  $('autofit').addEventListener('change', e => { st.autofit = e.target.checked; render(); });
+  $('zeros').addEventListener('change', e => {
+    if (!e.target.value) return;
+    const t = +e.target.value;
+    st.series = 'eta'; $('series').value = 'eta';
+    st.sView.cy = t;
+    setS(0.5, t);
+    if (st.N < 200) setN(200);
+    e.target.value = '';
+  });
+
+  let playing = null;
+  $('play').addEventListener('click', () => {
+    if (playing) { clearInterval(playing); playing = null; $('play').textContent = '▶ Play'; return; }
+    if (st.N >= +$('nRange').max) setN(1);
+    $('play').textContent = '❚❚ Pause';
+    playing = setInterval(() => {
+      const step = st.N < 50 ? 1 : st.N < 200 ? 2 : 5;
+      if (st.N >= +$('nRange').max) { $('play').click(); return; }
+      setN(st.N + step);
+    }, 60);
+  });
+
+  // ---------- pan / zoom / drag ----------
+  const stopAutofit = () => { st.autofit = false; $('autofit').checked = false; };
+
+  // zoom view v by factor k, keeping canvas point (x, y) fixed
+  function zoomAt(canvas, v, x, y, k) {
+    const r = canvas.getBoundingClientRect();
+    const before = toWorld(v, r.width, r.height, x, y);
+    v.scale = Math.min(Math.max(v.scale * k, 1e-6), 1e7);
+    const after = toWorld(v, r.width, r.height, x, y);
+    v.cx += before[0] - after[0]; v.cy += before[1] - after[1];
+  }
+
+  // Generic interaction: grab(x,y) → true to drag a handle instead of panning;
+  // a press that doesn't move is a click. Two pointers = pinch zoom + pan.
+  function interact(canvas, view, o = {}) {
+    const ptrs = new Map();
+    let mode = null, start = null, pinch = null;
+    const local = (cx, cy) => { const r = canvas.getBoundingClientRect(); return [cx - r.left, cy - r.top]; };
+
+    canvas.addEventListener('pointerdown', e => {
+      canvas.setPointerCapture(e.pointerId);
+      ptrs.set(e.pointerId, [e.clientX, e.clientY]);
+      if (ptrs.size === 2) { mode = 'pinch'; pinch = null; return; }
+      if (ptrs.size > 2) return;
+      start = [e.clientX, e.clientY];
+      const [x, y] = local(e.clientX, e.clientY);
+      mode = o.grab && o.grab(x, y) ? 'drag' : 'maybe';
+      canvas.style.cursor = 'grabbing';
+    });
+
+    canvas.addEventListener('pointermove', e => {
+      if (!ptrs.has(e.pointerId)) {
+        if (o.grab) { const [x, y] = local(e.clientX, e.clientY); canvas.style.cursor = o.grab(x, y) ? 'pointer' : ''; }
+        return;
+      }
+      const prev = ptrs.get(e.pointerId), cur = [e.clientX, e.clientY];
+      ptrs.set(e.pointerId, cur);
+      const v = view();
+      if (mode === 'pinch' && ptrs.size === 2) {
+        const [p, q] = [...ptrs.values()];
+        const d = Math.hypot(p[0] - q[0], p[1] - q[1]);
+        const mid = local((p[0] + q[0]) / 2, (p[1] + q[1]) / 2);
+        if (pinch) {
+          if (o.onView) o.onView();
+          v.cx -= (mid[0] - pinch.mid[0]) / v.scale; v.cy += (mid[1] - pinch.mid[1]) / v.scale;
+          zoomAt(canvas, v, mid[0], mid[1], d / pinch.d);
+          render();
+        }
+        pinch = { d, mid };
+        return;
+      }
+      if (mode === 'drag') { const [x, y] = local(cur[0], cur[1]); o.drag(x, y); return; }
+      if (mode === 'maybe' && Math.hypot(cur[0] - start[0], cur[1] - start[1]) > 4) mode = 'pan';
+      if (mode === 'pan') {
+        if (o.onView) o.onView();
+        v.cx -= (cur[0] - prev[0]) / v.scale; v.cy += (cur[1] - prev[1]) / v.scale;
+        render();
+      }
+    });
+
+    const up = e => {
+      if (!ptrs.has(e.pointerId)) return;
+      ptrs.delete(e.pointerId);
+      if (mode === 'maybe' && o.click && e.type === 'pointerup') {
+        const [x, y] = local(e.clientX, e.clientY); o.click(x, y);
+      }
+      if (ptrs.size === 1 && mode === 'pinch') mode = 'pan';   // keep panning with the remaining finger
+      if (ptrs.size === 0) { mode = null; pinch = null; canvas.style.cursor = ''; }
+    };
+    canvas.addEventListener('pointerup', up);
+    canvas.addEventListener('pointercancel', up);
+
+    canvas.addEventListener('wheel', e => {
+      e.preventDefault();
+      if (o.onView) o.onView();
+      const [x, y] = local(e.clientX, e.clientY);
+      zoomAt(canvas, view(), x, y, Math.exp(-e.deltaY * 0.0015));
+      render();
+    }, { passive: false });
+  }
+
+  const sToWorld = (x, y) => { const r = sCanvas.getBoundingClientRect(); return toWorld(st.sView, r.width, r.height, x, y); };
+  // pointer-driven move of s, respecting the a/b locks
+  const moveS = (x, y) => {
+    if (st.lockA && st.lockB) return;
+    const [a, b] = sToWorld(x, y);
+    setS(st.lockA ? st.a : a, st.lockB ? st.b : b);
+  };
+  interact(sCanvas, () => st.sView, {
+    grab: (x, y) => {
+      const r = sCanvas.getBoundingClientRect();
+      const [hx, hy] = toPx(st.sView, r.width, r.height, [st.a, st.b]);
+      return Math.hypot(x - hx, y - hy) < 16;
+    },
+    drag: (x, y) => moveS(x, y),
+    click: (x, y) => moveS(x, y),
+  });
+  interact(zCanvas, () => st.zView, { onView: stopAutofit });
+
+  // zoom buttons
+  document.querySelectorAll('.zoombar').forEach(bar => bar.addEventListener('click', e => {
+    const act = e.target.dataset.z; if (!act) return;
+    const isS = bar.dataset.for === 's', canvas = isS ? sCanvas : zCanvas, v = isS ? st.sView : st.zView;
+    const r = canvas.getBoundingClientRect();
+    if (act === 'reset') {
+      if (isS) st.sView = { cx: st.a, cy: st.b, scale: 18 };
+      else { st.autofit = true; $('autofit').checked = true; }
+    } else {
+      if (!isS) stopAutofit();
+      zoomAt(canvas, v, r.width / 2, r.height / 2, act === 'in' ? 1.5 : 1 / 1.5);
+    }
+    render();
+  }));
+
+  // ---------- generic x/y chart frame (independent axis scales) ----------
+  // part = {i, n}: draw into the i-th of n vertically stacked strips (canvas cleared only for i = 0)
+  function chartFrame(canvas, xr, yr, xLabel, part) {
+    const fc = fitCanvas(canvas), { ctx, w } = fc;
+    if (!part || part.i === 0) ctx.clearRect(0, 0, w, fc.h);
+    const top0 = part ? fc.h * part.i / part.n : 0, h = top0 + (part ? fc.h / part.n : fc.h);
+    const L = 44, R = 12, T = top0 + 12, B = 26;
+    const X = x => L + (x - xr[0]) / (xr[1] - xr[0]) * (w - L - R);
+    const Y = y => h - B - (y - yr[0]) / (yr[1] - yr[0]) * (h - T - B);
+    const sx = niceStep((w - L - R) / (xr[1] - xr[0]) * 0.9), sy = niceStep((h - T - B) / (yr[1] - yr[0]) * 1.3);
+    ctx.lineWidth = 1; ctx.strokeStyle = css('--grid'); ctx.fillStyle = css('--muted');
+    ctx.font = '11px system-ui, sans-serif';
+    ctx.beginPath();
+    ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+    for (let x = Math.ceil(xr[0] / sx) * sx; x <= xr[1] + 1e-9; x += sx) {
+      const px = Math.round(X(x)) + 0.5; ctx.moveTo(px, T); ctx.lineTo(px, h - B);
+      ctx.fillText(fmtTick(x, sx), px, h - B + 6);
+    }
+    ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+    for (let y = Math.ceil(yr[0] / sy) * sy; y <= yr[1] + 1e-9; y += sy) {
+      const py = Math.round(Y(y)) + 0.5; ctx.moveTo(L, py); ctx.lineTo(w - R, py);
+      ctx.fillText(fmtTick(y, sy), L - 6, py);
+    }
+    ctx.stroke();
+    ctx.strokeStyle = css('--axis'); ctx.beginPath();
+    ctx.moveTo(L + 0.5, T); ctx.lineTo(L + 0.5, h - B + 0.5); ctx.lineTo(w - R, h - B + 0.5); ctx.stroke();
+    ctx.textBaseline = 'alphabetic';
+    if (xLabel) ctx.fillText(xLabel, w - R - 2, h - B - 6);
+    ctx.textAlign = 'left';
+    ctx.save(); ctx.beginPath(); ctx.rect(L, T, w - L - R, h - T - B); ctx.clip();
+    return { ctx, w, h: fc.h, X, Y, done: () => ctx.restore() };
+  }
+
+  // ---------- ψ(x) rebuilt from zeros ----------
+  let psiCache = { X: 0, jumps: [] };
+  function primePowerJumps(Xm) {   // [[p^k, ln p], …] sorted
+    if (psiCache.X === Xm) return psiCache.jumps;
+    const comp = new Uint8Array(Xm + 1), jumps = [];
+    for (let p = 2; p <= Xm; p++) {
+      if (comp[p]) continue;
+      for (let q = p * p; q <= Xm; q += p) comp[q] = 1;
+      for (let q = p; q <= Xm; q *= p) jumps.push([q, Math.log(p)]);
+    }
+    jumps.sort((u, v) => u[0] - v[0]);
+    psiCache = { X: Xm, jumps };
+    return jumps;
+  }
+  // explicit formula; each zero pair ½ ± it contributes 2·Re(x^ρ/ρ)
+  function psiApprox(x, K) {
+    const lx = Math.log(x), sx = Math.sqrt(x);
+    let s = x - Math.log(TWO_PI) - 0.5 * Math.log(1 - 1 / (x * x));
+    for (let j = 0; j < K; j++) {
+      const t = zeroT[j];
+      s -= 2 * sx * (0.5 * Math.cos(t * lx) + t * Math.sin(t * lx)) / (0.25 + t * t);
+    }
+    return s;
+  }
+  function drawPsi() {
+    const Xm = st.xMax, K = Math.min(st.K, zeroT.length);
+    const jumps = primePowerJumps(Xm);
+    const top = jumps.reduce((a, j) => a + j[1], 0);
+    const f = chartFrame($('psiCanvas'), [0, Xm], [-2, Math.max(top, Xm) * 1.08 + 2], 'x');
+    const { ctx, X, Y } = f;
+    // smooth trend y = x
+    ctx.strokeStyle = css('--s'); ctx.setLineDash([5, 4]); ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(X(0), Y(0)); ctx.lineTo(X(Xm), Y(Xm)); ctx.stroke(); ctx.setLineDash([]);
+    // true staircase
+    ctx.strokeStyle = css('--muted'); ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(X(0), Y(0));
+    let cur = 0;
+    for (const [q, l] of jumps) { ctx.lineTo(X(q), Y(cur)); cur += l; ctx.lineTo(X(q), Y(cur)); }
+    ctx.lineTo(X(Xm), Y(cur)); ctx.stroke();
+    // rebuilt from K zeros
+    const samples = Math.min(3000, Math.max(400, Math.round(f.w * 2)));
+    const x0 = 1.02;
+    ctx.strokeStyle = css('--accent'); ctx.lineWidth = 1.8; ctx.beginPath();
+    for (let i = 0; i <= samples; i++) {
+      const x = x0 + (Xm - x0) * i / samples, y = psiApprox(x, K);
+      if (i === 0) ctx.moveTo(X(x), Y(y)); else ctx.lineTo(X(x), Y(y));
+    }
+    ctx.stroke();
+    f.done();
+    $('psiHint').textContent = st.K > zeroT.length && !zeroDone
+      ? `computing zeros… ${zeroT.length}`
+      : `K = ${K} zeros, up to t ≈ ${K ? zeroT[K - 1].toFixed(1) : 0}`;
+  }
+
+  // ---------- gap statistics ----------
+  const PDF = {   // Wigner surmises (GUE, GOE) and Poisson, all with mean spacing 1
+    gue: s => 32 / (Math.PI * Math.PI) * s * s * Math.exp(-4 * s * s / Math.PI),
+    goe: s => Math.PI / 2 * s * Math.exp(-Math.PI * s * s / 4),
+    poi: s => Math.exp(-s),
+  };
+  const cdf = (fn, a) => { let s = 0; const n = 200; for (let i = 0; i < n; i++) s += fn((i + 0.5) * a / n); return s * a / n; };
+  function drawGaps() {
+    const n = Math.min(st.gapN, zeroT.length), S = 3;
+    let dens = [], bins = 0, small = NaN;
+    if (n >= 20) {
+      const u = zeroT.slice(0, n).map(t => theta(t) / Math.PI + 1);   // unfold: mean spacing → 1
+      let gaps = u.slice(1).map((x, i) => x - u[i]);
+      const mean = gaps.reduce((a, b) => a + b, 0) / gaps.length;
+      gaps = gaps.map(g => g / mean);
+      bins = Math.max(10, Math.min(40, Math.round(Math.sqrt(gaps.length) * 0.8)));
+      const bw = S / bins, counts = new Array(bins).fill(0);
+      for (const g of gaps) if (g < S) counts[Math.floor(g / bw)]++;
+      dens = counts.map(c => c / (gaps.length * bw));
+      small = gaps.filter(g => g < 0.25).length / gaps.length;
+    }
+    const ymax = Math.max(1.15, ...dens) * 1.08;
+    const f = chartFrame($('gapCanvas'), [0, S], [0, ymax], 'gap ÷ mean gap');
+    const { ctx, X, Y } = f;
+    if (bins) {
+      const bw = S / bins;
+      ctx.fillStyle = css('--s'); ctx.globalAlpha = 0.3;
+      dens.forEach((d, i) => ctx.fillRect(X(i * bw) + 1, Y(d), X(bw) - X(0) - 2, Y(0) - Y(d)));
+      ctx.globalAlpha = 1;
+    }
+    const curve = (fn, color, dash, width) => {
+      ctx.strokeStyle = color; ctx.setLineDash(dash); ctx.lineWidth = width; ctx.beginPath();
+      for (let i = 0; i <= 300; i++) { const s = S * i / 300; i ? ctx.lineTo(X(s), Y(fn(s))) : ctx.moveTo(X(s), Y(fn(s))); }
+      ctx.stroke(); ctx.setLineDash([]);
+    };
+    curve(PDF.poi, css('--muted'), [2, 3], 1.6);
+    curve(PDF.goe, css('--target'), [6, 4], 1.8);
+    curve(PDF.gue, css('--accent'), [], 2.5);
+    f.done();
+    $('gapHint').textContent = n < 20 ? 'computing zeros…'
+      : `${n} zeros, 0 < t ≤ ${zeroT[n - 1].toFixed(0)}` + (zeroT.length < st.gapN && !zeroDone ? ' (computing…)' : '');
+    $('gapStat').textContent = isNaN(small) ? '' :
+      `gaps < 0.25: yours ${(small * 100).toFixed(1)}% · GUE ${(cdf(PDF.gue, .25) * 100).toFixed(1)}% · ` +
+      `GOE ${(cdf(PDF.goe, .25) * 100).toFixed(1)}% · Poisson ${(cdf(PDF.poi, .25) * 100).toFixed(1)}%`;
+  }
+
+  // ---------- wiring for the lower panels ----------
+  function setK(k) {
+    st.K = Math.max(0, Math.min(1000, Math.round(k) || 0));
+    $('kNum').value = st.K; $('kRange').value = st.K;
+    drawPsi(); syncUrl();
+  }
+  $('kRange').addEventListener('input', e => setK(+e.target.value));
+  $('kNum').addEventListener('input', e => setK(+e.target.value));
+  $('xMax').addEventListener('change', e => { st.xMax = +e.target.value; drawPsi(); syncUrl(); });
+  $('gapN').addEventListener('change', e => { st.gapN = +e.target.value; drawGaps(); syncUrl(); });
+  const renderLower = () => { drawPsi(); drawGaps(); };
+
+  // compute zeros in ~14 ms slices so the page stays responsive
+  let lowerQueued = false;
+  const scanner = zeroScanner(zeroT, 5000);
+  function pump() {
+    const t0 = performance.now();
+    let r;
+    do { r = scanner.next(); } while (!r.done && performance.now() - t0 < 14);
+    if (r.done) zeroDone = true;
+    if (!lowerQueued) {
+      lowerQueued = true;
+      requestAnimationFrame(() => { lowerQueued = false; renderLower(); drawS(); });
+    }
+    if (!r.done) setTimeout(pump, 0);
+  }
+
+  // ---------- 1 + 2 + 3 + … = −1/12 (smoothed sums) ----------
+  const bumpC = (() => {   // ∫₀¹ x·e^{1−1/(1−x²)} dx
+    let s = 0; const n = 20000;
+    for (let i = 0; i < n; i++) { const x = (i + 0.5) / n; s += x * Math.exp(1 - 1 / (1 - x * x)); }
+    return s / n;
+  })();
+  // eta: cutoff, c: ∫₀^∞ x·η(x) dx (so area = c·N²), reach: where η is negligible
+  const CUT = {
+    gauss: { eta: x => Math.exp(-x * x), c: 0.5, reach: 7, color: '--accent', name: 'Gaussian' },
+    exp:   { eta: x => Math.exp(-x), c: 1, reach: 42, color: '--target', name: 'exponential' },
+    bump:  { eta: x => x < 1 ? Math.exp(1 - 1 / (1 - x * x)) : 0, c: bumpC, reach: 1, color: '--zero', name: 'bump' },
+    sharp: { eta: x => x <= 1 + 1e-12 ? 1 : 0, c: 0.5, reach: 1, color: '--muted', name: 'sharp' },
+  };
+  const smoothedSum = (cut, N) => {
+    let s = 0; const nmax = Math.floor(cut.reach * N + 1e-9);
+    for (let n = 1; n <= nmax; n++) s += n * cut.eta(n / N);
+    return s;
+  };
+  const m12 = { N: 4, cut: 'gauss', curves: null };
+
+  function drawBars() {
+    const cut = CUT[m12.cut], N = m12.N, f = x => x * cut.eta(x / N);
+    const xEnd = m12.cut === 'sharp' ? N + 1.5 : Math.max(3, { gauss: 3, exp: 8, bump: 1 }[m12.cut] * N + 0.5);
+    let fmax = 0; for (let i = 0; i <= 400; i++) fmax = Math.max(fmax, f(xEnd * i / 400));
+    const fr = chartFrame($('barCanvas'), [0, xEnd], [0, fmax * 1.15 + 0.2], 'x');
+    const scene = (ctx, X, Y, x1, thin) => {
+      // bars centred on n
+      ctx.fillStyle = css('--s'); ctx.strokeStyle = css('--s');
+      for (let n = 1; n - 0.5 <= x1; n++) {
+        const h = f(n); if (h <= 0) continue;
+        ctx.globalAlpha = 0.22; ctx.fillRect(X(n - 0.5), Y(h), X(n + 0.5) - X(n - 0.5), Y(0) - Y(h));
+        if (!thin) { ctx.globalAlpha = 0.7; ctx.lineWidth = 1; ctx.strokeRect(X(n - 0.5), Y(h), X(n + 0.5) - X(n - 0.5), Y(0) - Y(h)); }
+      }
+      ctx.globalAlpha = 1;
+      // missing piece under the curve on [0, ½]
+      ctx.fillStyle = css('--accent'); ctx.globalAlpha = 0.55; ctx.beginPath(); ctx.moveTo(X(0), Y(0));
+      for (let i = 0; i <= 20; i++) { const x = 0.5 * i / 20; ctx.lineTo(X(x), Y(f(x))); }
+      ctx.lineTo(X(0.5), Y(0)); ctx.closePath(); ctx.fill(); ctx.globalAlpha = 1;
+      // the smooth curve
+      ctx.strokeStyle = css('--ink'); ctx.lineWidth = 1.8; ctx.beginPath();
+      const steps = 800;
+      for (let i = 0; i <= steps; i++) { const x = x1 * i / steps; i ? ctx.lineTo(X(x), Y(f(x))) : ctx.moveTo(X(x), Y(f(x))); }
+      if (m12.cut === 'sharp' && N <= x1) { ctx.lineTo(X(N), Y(0)); }
+      ctx.stroke();
+    };
+    scene(fr.ctx, fr.X, fr.Y, xEnd, xEnd > 60);
+    fr.done();
+    // zoomed inset of the start, where the 1/8 lives
+    if (xEnd > 10) {
+      const { ctx } = fr, W = 170, H = 120, ix = fr.w - W - 22, iy = 22, zx = 2.6, zy = Math.max(f(2.6), 2.6) * 1.1;
+      const X = x => ix + x / zx * W, Y = y => iy + H - y / zy * H;
+      ctx.fillStyle = css('--panel'); ctx.fillRect(ix, iy, W, H);
+      ctx.save(); ctx.beginPath(); ctx.rect(ix, iy, W, H); ctx.clip();
+      scene(ctx, X, Y, zx, false);
+      ctx.restore();
+      ctx.strokeStyle = css('--axis'); ctx.lineWidth = 1; ctx.strokeRect(ix + 0.5, iy + 0.5, W, H);
+      ctx.fillStyle = css('--muted'); ctx.font = '11px system-ui, sans-serif'; ctx.textAlign = 'left';
+      ctx.fillText('zoom: 0 ≤ x ≤ 2.6', ix + 6, iy + 14);
+    }
+    // numbers
+    const S = smoothedSum(cut, N), A = cut.c * N * N, D = S - A;
+    let tri = 0; for (let i = 0; i < 200; i++) tri += f((i + 0.5) / 400) / 400;   // ∫₀^½ f
+    $('mSum').textContent = S.toFixed(6);
+    $('mArea').textContent = A.toFixed(6);
+    $('mDiff').textContent = D.toFixed(6) + (m12.cut === 'sharp' ? '  (grows: sharp cutoff)' : '   (−1/12 = −0.083333)');
+    $('mParts').textContent = m12.cut === 'sharp' ? '—' : `−${tri.toFixed(4)} + ${(D + tri).toFixed(4)}   (vs −0.1250 + 0.0417)`;
+  }
+
+  function drawM12() {
+    const Nmax = 30, yr = [-0.35, 0.6];
+    if (!m12.curves) {   // cache: these only depend on the cutoffs
+      m12.curves = {};
+      for (const k of Object.keys(CUT)) {
+        const pts = [];
+        for (let N = 1; N <= Nmax + 1e-9; N += k === 'sharp' ? 0.01 : 0.05) pts.push([N, smoothedSum(CUT[k], N) - CUT[k].c * N * N]);
+        m12.curves[k] = pts;
+      }
+    }
+    const fr = chartFrame($('m12Canvas'), [0, Nmax], yr, 'N');
+    const { ctx, X, Y } = fr;
+    ctx.strokeStyle = css('--axis'); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(X(0), Y(0)); ctx.lineTo(X(Nmax), Y(0)); ctx.stroke();
+    ctx.strokeStyle = css('--s'); ctx.setLineDash([6, 4]); ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(X(0), Y(-1 / 12)); ctx.lineTo(X(Nmax), Y(-1 / 12)); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = css('--s'); ctx.font = '600 12px system-ui, sans-serif'; ctx.textAlign = 'right';
+    ctx.fillText('−1/12', X(Nmax) - 4, Y(-1 / 12) + 16); ctx.textAlign = 'left';
+    for (const k of ['sharp', 'exp', 'bump', 'gauss']) {
+      ctx.strokeStyle = css(CUT[k].color); ctx.lineWidth = k === m12.cut ? 2.6 : 1.4;
+      ctx.setLineDash(k === 'sharp' ? [2, 3] : []);
+      ctx.beginPath();
+      m12.curves[k].forEach(([N, d], i) => i ? ctx.lineTo(X(N), Y(d)) : ctx.moveTo(X(N), Y(d)));
+      ctx.stroke(); ctx.setLineDash([]);
+    }
+    // current N
+    ctx.strokeStyle = css('--ink'); ctx.globalAlpha = 0.35; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(X(m12.N), Y(yr[0])); ctx.lineTo(X(m12.N), Y(yr[1])); ctx.stroke(); ctx.globalAlpha = 1;
+    fr.done();
+    const at = k => (smoothedSum(CUT[k], m12.N) - CUT[k].c * m12.N * m12.N);
+    $('m12Stat').textContent = `at N = ${m12.N.toFixed(1)}: Gaussian ${at('gauss').toFixed(5)} · exp ${at('exp').toFixed(5)} · bump ${at('bump').toFixed(5)} · sharp ${at('sharp').toFixed(2)}`;
+  }
+
+  const renderM12 = () => { drawBars(); drawM12(); };
+  $('mRange').addEventListener('input', e => { m12.N = +e.target.value; $('mOut').textContent = m12.N.toFixed(1); renderM12(); });
+  $('cutoff').addEventListener('change', e => { m12.cut = e.target.value; renderM12(); });
+  $('goMinus1').addEventListener('click', () => {
+    st.series = 'zeta'; $('series').value = 'zeta';
+    st.autofit = true; $('autofit').checked = true;
+    st.sView = { cx: 0, cy: 0, scale: 40 };
+    st.N = 10; $('nNum').value = 10; $('nRange').value = 10;
+    setS(-1, 0);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+  new ResizeObserver(renderM12).observe(document.querySelector('.row3'));
+
+  // ---------- road 2: analytic continuation on the real axis ----------
+  const LANCZOS = [0.99999999999980993, 676.5203681218851, -1259.1392167224028, 771.32342877765313,
+    -176.61502916214059, 12.507343278686905, -0.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7];
+  function gamma(x) {
+    if (x < 0.5) return Math.PI / (Math.sin(Math.PI * x) * gamma(1 - x));
+    x -= 1;
+    let a = LANCZOS[0]; const t = x + 7.5;
+    for (let i = 1; i < 9; i++) a += LANCZOS[i] / (x + i);
+    return Math.sqrt(TWO_PI) * Math.pow(t, x + 0.5) * Math.exp(-t) * a;
+  }
+  const zetaR = x => { const z = zeta(x, 0); return z ? z[0] : NaN; };
+  const partialR = (x, N) => { let s = 0; for (let n = 1; n <= N; n++) s += Math.pow(n, -x); return s; };
+  // η partial sums, averaging two consecutive ones (converges much faster), divided by (1 − 2^{1−x})
+  const etaRoute = (x, M) => {
+    let s = 0, prev = 0;
+    for (let n = 1; n <= M; n++) { prev = s; s += (n % 2 ? 1 : -1) * Math.pow(n, -x); }
+    return ((s + prev) / 2) / (1 - Math.pow(2, 1 - x));
+  };
+  const fmtN = (x, d = 6) => (x < 0 ? '−' : '') + Math.abs(x).toFixed(d);
+  const ac = { s: -1, N: 20 };
+
+  function drawAC() {
+    const xr = [-4.5, 4.5], yr = [-1.6, 3.2];
+    const fr = chartFrame($('acCanvas'), xr, yr, 's');
+    const { ctx, X, Y } = fr;
+    // zones
+    ctx.fillStyle = css('--strip');
+    ctx.fillRect(X(1), Y(yr[1]), X(xr[1]) - X(1), Y(yr[0]) - Y(yr[1]));
+    ctx.globalAlpha = 0.5; ctx.fillRect(X(0), Y(yr[1]), X(1) - X(0), Y(yr[0]) - Y(yr[1])); ctx.globalAlpha = 1;
+    ctx.fillStyle = css('--muted'); ctx.font = '11px system-ui, sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('series converges', (X(1) + X(xr[1])) / 2, Y(yr[1]) + 14);
+    ctx.fillText('η works', (X(0) + X(1)) / 2, Y(yr[1]) + 14);
+    ctx.fillText('mirror of the right side', (X(xr[0]) + X(0)) / 2, Y(yr[1]) + 14);
+    ctx.textAlign = 'left';
+    ctx.strokeStyle = css('--axis'); ctx.lineWidth = 1; ctx.beginPath();
+    ctx.moveTo(X(xr[0]), Y(0)); ctx.lineTo(X(xr[1]), Y(0)); ctx.moveTo(X(0), Y(yr[0])); ctx.lineTo(X(0), Y(yr[1])); ctx.stroke();
+    // a function plotter that lifts the pen across the pole / off-chart values
+    const plot = (fn, x0, x1, color, width, dash) => {
+      ctx.strokeStyle = color; ctx.lineWidth = width; ctx.setLineDash(dash || []); ctx.beginPath();
+      let pen = false; const n = 600;
+      for (let i = 0; i <= n; i++) {
+        const x = x0 + (x1 - x0) * i / n, y = Math.abs(x - 1) < 0.012 ? NaN : fn(x);
+        if (!isFinite(y) || Math.abs(y) > 40) { pen = false; continue; }
+        pen ? ctx.lineTo(X(x), Y(y)) : ctx.moveTo(X(x), Y(y)); pen = true;
+      }
+      ctx.stroke(); ctx.setLineDash([]);
+    };
+    plot(x => partialR(x, ac.N), xr[0], xr[1], css('--accent'), 1.6);
+    plot(x => etaRoute(x, 400), 0.02, xr[1], css('--target'), 2, [6, 4]);
+    plot(zetaR, xr[0], xr[1], css('--ink'), 2);
+    // pole
+    ctx.strokeStyle = css('--muted'); ctx.setLineDash([2, 4]); ctx.beginPath(); ctx.moveTo(X(1), Y(yr[0])); ctx.lineTo(X(1), Y(yr[1])); ctx.stroke(); ctx.setLineDash([]);
+    // −1/12 marker
+    ctx.fillStyle = css('--ink'); ctx.beginPath(); ctx.arc(X(-1), Y(-1 / 12), 3, 0, 7); ctx.fill();
+    // selected s and its mirror
+    const s = ac.s, zs = zetaR(s);
+    if (s < 0) {
+      const m = 1 - s, zm = zetaR(m), x1 = X(s), x2 = X(m), y1 = Y(zs), y2 = Y(zm), top = Math.min(y1, y2) - 60;
+      ctx.strokeStyle = css('--s'); ctx.setLineDash([2, 4]); ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(x1, y1); ctx.bezierCurveTo(x1, top, x2, top, x2, y2); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = css('--s'); ctx.beginPath(); ctx.arc(x2, y2, 5, 0, 7); ctx.fill();
+      ctx.font = '600 12px system-ui, sans-serif'; ctx.fillText(`ζ(${+m.toFixed(2)})`, x2 + 8, y2 - 6);
+    }
+    if (isFinite(zs) && Math.abs(zs) < 40) {
+      ctx.fillStyle = css('--accent'); ctx.beginPath(); ctx.arc(X(s), Y(zs), 6, 0, 7); ctx.fill();
+      ctx.strokeStyle = css('--panel'); ctx.lineWidth = 2; ctx.stroke();
+      ctx.fillStyle = css('--ink'); ctx.font = '600 12px system-ui, sans-serif';
+      ctx.fillText(`ζ(${+s.toFixed(2)}) = ${fmtN(zs, 4)}`, X(s) + 8, Y(zs) + (zs < 0.5 ? 18 : -10));
+    }
+    fr.done();
+
+    // explanation for the selected s
+    let html;
+    if (Math.abs(s - 1) < 1e-9) html = `<b>s = 1 is the pole.</b> 1 + ½ + ⅓ + … diverges, and ζ itself blows up here. No route gives a finite value.`;
+    else if (s > 1) html = `<b>Series zone.</b> The series converges: with N = ${ac.N} terms it's ${fmtN(partialR(s, ac.N))}, and it keeps creeping toward ζ(${+s.toFixed(2)}) = ${fmtN(zs)}. No continuation needed.`;
+    else if (s > 0) html = `<b>η zone.</b> Σ n<sup>−s</sup> diverges here (the orange curve runs off), but the alternating η(s) = 1 − 2<sup>−s</sup> + 3<sup>−s</sup> − … converges. ` +
+      `ζ(s) = η(s) / (1 − 2<sup>1−s</sup>) = ${fmtN(etaRoute(s, 4000))}, which agrees with the black curve: ${fmtN(zs)}.`;
+    else if (Math.abs(s) < 1e-9) html = `<b>s = 0.</b> The mirror formula gives sin(0) · ζ(1) = 0 · ∞. Taking the limit gives ζ(0) = −½, which is the "sum" of 1 + 1 + 1 + ….`;
+    else {
+      const m = 1 - s, f1 = Math.pow(2, s), f2 = Math.pow(Math.PI, s - 1), f3 = Math.sin(Math.PI * s / 2), f4 = gamma(m), zm = zetaR(m);
+      html = `<b>Mirror zone.</b> Both series diverge here, so use the mirror formula, which links s to 1 − s = ${+m.toFixed(2)} where the series converges:<br>` +
+        `ζ(${fmtN(s, 2).replace(/\.?0+$/, '')}) = 2<sup>s</sup> · π<sup>s−1</sup> · sin(πs/2) · Γ(1−s) · ζ(1−s)<br>` +
+        `= ${fmtN(f1, 4)} · ${fmtN(f2, 4)} · ${fmtN(f3, 4)} · ${fmtN(f4, 4)} · ${fmtN(zm, 4)} = <b>${Math.abs(f1 * f2 * f3 * f4 * zm) < 1e-12 ? '0' : fmtN(f1 * f2 * f3 * f4 * zm)}</b>` +
+        (Math.abs(s + 1) < 1e-9 ? `<br>Exactly: ½ · 1/π² · (−1) · 1 · π²/6 = <b>−1/12</b>. The π² cancels against ζ(2) = π²/6, the Basel sum.`
+          : Math.abs(Math.round(s / 2) * 2 - s) < 1e-9 ? `<br>sin(πs/2) = 0 here, so this is a <b>trivial zero</b> of ζ.` : '');
+    }
+    $('acExplain').innerHTML = html;
+  }
+
+  // ---------- road 3: Ramanujan's constant via Euler–Maclaurin ----------
+  const RA_C = { 0: '−1/2', 1: '−1/12', 2: '0', 3: '1/120' };
+  const ra = { p: 1, N: 4 };
+  // endpoint ("growth") pieces for f(x) = x^p, p = 0..3
+  function raPieces(p, N) {
+    const pw = (k, e) => k === 0 ? 0 : k * Math.pow(N, e);
+    return [
+      { label: p === 0 ? '∫₀ᴺ 1 dx = N' : `∫₀ᴺ x${p > 1 ? '<sup>' + p + '</sup>' : ''} dx = N<sup>${p + 1}</sup>/${p + 1}`, v: Math.pow(N, p + 1) / (p + 1) },
+      { label: 'f(N)/2', v: Math.pow(N, p) / 2 },
+      { label: '(B₂/2!)·f′(N) = f′(N)/12', v: pw(p, p - 1) / 12 },
+      { label: '(B₄/4!)·f‴(N) = −f‴(N)/720', v: -pw(p * (p - 1) * (p - 2), p - 3) / 720 },
+    ];
+  }
+  const raS = (p, N) => { let s = 0; for (let n = 1; n <= N; n++) s += Math.pow(n, p); return s; };
+  const raG = (p, x) => raPieces(p, x).reduce((a, q) => a + q.v, 0);
+
+  function drawRA() {
+    const p = ra.p, Nmax = 12, C = raS(p, 1) - raG(p, 1);
+    // top: partial sums vs smooth growth
+    const top = raS(p, Nmax) * 1.08;
+    let fr = chartFrame($('raCanvas'), [0, Nmax + 0.5], [Math.min(0, raG(p, 0.001)) - top * 0.04, top], null, { i: 0, n: 2 });
+    let { ctx, X, Y } = fr;
+    ctx.strokeStyle = css('--ink'); ctx.lineWidth = 1.8; ctx.beginPath();
+    for (let i = 0; i <= 400; i++) { const x = 0.001 + (Nmax + 0.5) * i / 400, y = raG(p, x); i ? ctx.lineTo(X(x), Y(y)) : ctx.moveTo(X(x), Y(y)); }
+    ctx.stroke();
+    for (let N = 1; N <= Nmax; N++) {
+      ctx.fillStyle = css('--accent'); ctx.beginPath(); ctx.arc(X(N), Y(raS(p, N)), N === ra.N ? 5.5 : 3.5, 0, 7); ctx.fill();
+    }
+    ctx.fillStyle = css('--muted'); ctx.font = '11px system-ui, sans-serif';
+    ctx.fillText('S(N) and G(N): indistinguishable at this scale', X(0.3), Y(top) + 14);
+    fr.done();
+    // bottom: the difference
+    const yr = [C - 0.45, C + 0.45];
+    fr = chartFrame($('raCanvas'), [0, Nmax + 0.5], yr, 'N', { i: 1, n: 2 });
+    ({ ctx, X, Y } = fr);
+    ctx.strokeStyle = css('--axis'); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(X(0), Y(0)); ctx.lineTo(X(Nmax + 0.5), Y(0)); ctx.stroke();
+    ctx.strokeStyle = css('--target'); ctx.setLineDash([6, 4]); ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.moveTo(X(0), Y(C)); ctx.lineTo(X(Nmax + 0.5), Y(C)); ctx.stroke(); ctx.setLineDash([]);
+    for (let N = 1; N <= Nmax; N++) {
+      const pc = raPieces(p, N), half = raS(p, N) - pc[0].v - pc[1].v;   // stopping after f(N)/2
+      ctx.fillStyle = css('--muted'); ctx.globalAlpha = 0.6; ctx.beginPath(); ctx.arc(X(N), Y(half), 3, 0, 7); ctx.fill(); ctx.globalAlpha = 1;
+      ctx.fillStyle = css('--target'); ctx.beginPath(); ctx.arc(X(N), Y(raS(p, N) - raG(p, N)), N === ra.N ? 5.5 : 4, 0, 7); ctx.fill();
+    }
+    ctx.fillStyle = css('--target'); ctx.font = '600 12px system-ui, sans-serif'; ctx.textAlign = 'right';
+    ctx.fillText(`S(N) − G(N) = ${RA_C[p]}`, X(Nmax + 0.4), Y(C) - 8); ctx.textAlign = 'left';
+    fr.done();
+
+    // the explicit subtraction at the chosen N
+    const N = ra.N, S = raS(p, N), terms = Array.from({ length: N }, (_, i) => Math.pow(i + 1, p));
+    const shown = N <= 6 ? terms.join(' + ') : `${terms.slice(0, 3).join(' + ')} + … + ${terms[N - 1]}`;
+    let rows = `<tr><td>S(${N}) = ${shown}</td><td class="num">${fmtN(S)}</td></tr>`, left = S;
+    for (const q of raPieces(p, N)) {
+      if (q.v === 0) continue;
+      left -= q.v;
+      rows += `<tr><td>− ${q.label}</td><td class="num">${fmtN(-q.v)}</td></tr>`;
+    }
+    rows += `<tr class="total"><td>= constant C</td><td class="num">${fmtN(left)}</td></tr>`;
+    $('raExplain').innerHTML = `<table>${rows}</table>` +
+      `<div style="margin-top:6px;color:var(--muted)">Move N: the growth terms change, but C stays at <b>${RA_C[p]}</b> = ${p ? `ζ(−${p})` : "ζ(0)"}. ` +
+      `Grey dots show what's left if you stop after f(N)/2. For some series that drifts, so the f′ and f‴ terms are needed too.</div>`;
+  }
+
+  const renderRoads = () => { drawAC(); drawRA(); };
+  $('acS').addEventListener('input', e => { ac.s = +e.target.value; $('acOut').textContent = fmtN(ac.s, 2); drawAC(); });
+  $('acN').addEventListener('change', e => { ac.N = +e.target.value; drawAC(); });
+  $('raP').addEventListener('change', e => { ra.p = +e.target.value; drawRA(); });
+  $('raN').addEventListener('input', e => { ra.N = +e.target.value; $('raOut').textContent = ra.N; drawRA(); });
+  new ResizeObserver(renderRoads).observe(document.querySelector('.row4'));
+
+  new ResizeObserver(render).observe(document.querySelector('.panels'));
+  new ResizeObserver(renderLower).observe(document.querySelector('.row2'));
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { render(); renderLower(); });
+  loadFromUrl();
+  setS(st.a, st.b);
+  pump();
+})();
+</script>
+</body>
+</html>
