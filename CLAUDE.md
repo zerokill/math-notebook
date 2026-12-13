@@ -5,7 +5,8 @@ http://www.zerokill.nl/math-notebook/). The owner asks about subjects or specifi
 each answer becomes a lesson or question page in this site.
 
 - Follow **AUTHORING.md** for every page: reader profile, page structure, components, and the required
-  *Further reading* section (cite chapters from `library.html`; add new books there).
+  *Further reading* section (cite chapters from `library.html`; add new books there; mark books with
+  `data-book` / `data-free` for automatic Amazon and free-online links).
 - Workflow: copy `templates/lesson.html` → write → register in `catalog.js` (flip a `planned` entry to
   `ready` if one matches) → `uv run --with playwright scripts/check.py --labs` → commit → push.
 - No build step and no npm: plain HTML/CSS/JS; KaTeX and Pyodide come from jsDelivr.

@@ -732,8 +732,24 @@
     return d < 1 ? 'today' : d < 2 ? 'yesterday' : `${Math.floor(d)} days ago`;
   }
 
+  // ------------------------------------------------------------------ book links
+  /* <span data-book="Concrete Mathematics Graham Knuth" data-free="https://…">…</span>
+     gets an "Amazon ↗" search link (store from CATALOG.site.bookstore) and optionally "free online ↗". */
+  function bookLinks(root) {
+    const store = (CAT.site.bookstore || 'https://www.amazon.com').replace(/\/$/, '');
+    for (const el of root.querySelectorAll('[data-book]')) {
+      if (el.querySelector(':scope > .booklinks')) continue;
+      const box = h('span', { class: 'booklinks' });
+      if (el.dataset.free) box.append(h('a', { href: el.dataset.free, target: '_blank', rel: 'noopener' }, 'free online ↗'));
+      box.append(h('a', { href: `${store}/s?k=${encodeURIComponent(el.dataset.book)}&i=stripbooks`, target: '_blank', rel: 'noopener', title: 'Search this book on Amazon' }, 'Amazon ↗'));
+      el.append(box);
+    }
+  }
+  MN.bookLinks = bookLinks;
+
   // ------------------------------------------------------------------ boot
   document.addEventListener('DOMContentLoaded', () => {
+    bookLinks(document.body);
     const b = document.body;
     if (b.dataset.lesson) initLesson(b.dataset.lesson);
     else if (b.dataset.page === 'home') renderHome();

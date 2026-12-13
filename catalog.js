@@ -16,6 +16,7 @@
 window.CATALOG = {
   site: {
     title: 'Math Notebook',
+    bookstore: 'https://www.amazon.com',   // Amazon store used for book search links, e.g. https://www.amazon.nl
     tagline: 'Numerical mathematics, discrete math, primes, analysis: relearned one question at a time, with intuition first, proofs where they matter, and plenty of practice.',
   },
 

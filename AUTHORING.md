@@ -47,6 +47,18 @@ intro paragraph (why this matters, what you will be able to do)
 **Further reading is required on every page.** Point to specific chapters or sections of the books
 in `library.html` (add a book there when you cite a new one), plus free online material where it is good.
 
+Mark every book so the site adds its links automatically (here and on `library.html`):
+
+```html
+<li><strong data-book="Concrete Mathematics Graham Knuth Patashnik">Graham, Knuth &amp; Patashnik,
+  <em>Concrete Mathematics</em></strong>, ch. 2 …</li>
+<li><strong data-book="Book of Proof Hammack" data-free="https://richardhammack.github.io/BookOfProof/">…</strong></li>
+```
+
+`data-book` becomes an "Amazon ↗" search link (title + author; the store is `site.bookstore` in
+`catalog.js`), so no product ids are guessed. `data-free` adds a "free online ↗" link and is only for legal
+free copies. Free videos and articles get ordinary `<a href>` links. Check that every URL resolves before committing.
+
 ## Math
 
 KaTeX: `$inline$` and `$$display$$`. Macros: `\R \N \Z \Q \C \eps`. Inside HTML write `&lt;` and `&gt;`

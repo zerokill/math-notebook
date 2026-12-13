@@ -261,3 +261,9 @@ table.plain { border-collapse: collapse; margin: 1em 0; font-variant-numeric: ta
 table.plain th, table.plain td { padding: 4px 14px 4px 0; text-align: right; border-bottom: 1px solid var(--grid); }
 table.plain th { color: var(--muted); font-weight: 600; font-size: 14px; }
 table.plain td:first-child, table.plain th:first-child { text-align: left; }
+
+/* book links (added by site.js from data-book / data-free) */
+.booklinks { display: inline-flex; gap: 10px; margin-left: 8px; font-size: 13px; white-space: nowrap; }
+.booklinks a { color: var(--muted); text-decoration: none; border-bottom: 1px dotted var(--axis); }
+.booklinks a:hover { color: var(--blue); border-bottom-color: var(--blue); }
+.prose li a, .reading li a { text-decoration-color: color-mix(in srgb, var(--blue) 45%, transparent); }
