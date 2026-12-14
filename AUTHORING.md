@@ -55,7 +55,7 @@ goal prompted it. Then add it to any goal that needs it, as a step or a detour.
    and that every lab solution passes its tests.
 5. **Commit and push**; GitHub Pages redeploys in about a minute.
 
-Exercise ids are stored in the reader's progress: **never rename an existing exercise id**.
+Exercise ids key the reader's saved progress, but the owner doesn't need it preserved: rename, move or drop exercises freely when it improves a lesson.
 
 ## Page structure
 
@@ -78,8 +78,7 @@ your own number) and are referred to in the text ("in the figure, set n = 10 …
 a `<div class="tryit">` at its end; a predict exercise may come just before the explanation it sets up.
 
 **Size limit.** *Modular arithmetic* is the maximum for one page: about 6–7 main ideas, 7–8 figures and at most
-~19 exercises (~2 hours). Split a bigger topic into separate lessons. When exercises move to another lesson, keep
-their ids and add an entry to `MIGRATIONS` in `site.js`, so saved progress and code move with them.
+~19 exercises (~2 hours). Split a bigger topic into separate lessons.
 
 **Further reading is required on every page.** Point to specific chapters or sections of the books
 in `library.html` (add a book there when you cite a new one), plus free online material where it is good.

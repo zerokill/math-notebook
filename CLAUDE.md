@@ -15,7 +15,7 @@ own them. A new topic goes where it belongs mathematically, then gets linked int
 - Workflow: copy `templates/lesson.html` → write → register in `catalog.js` (flip a `planned` entry to
   `ready` if one matches) → `uv run --with playwright scripts/check.py --labs` → commit → push.
 - No build step and no npm: plain HTML/CSS/JS; KaTeX and Pyodide come from jsDelivr.
-- Never rename existing exercise ids (they key the reader's saved progress).
+- Saved progress doesn't need preserving: exercises may be renamed, moved or rewritten freely when a lesson improves.
 - Local preview: `python3 -m http.server` in the repo root.
 
 ## Working with the owner
