@@ -47,8 +47,8 @@ window.CATALOG = {
       parts: [
         { title: 'Sums and counting', lessons: [
           { id: 'sums-and-induction', status: 'ready', title: 'Sums and induction',
-            summary: 'Gauss’s trick, sigma notation, geometric sums (and why 1 + 2 + 4 + ⋯ = −1 in a register), telescoping, induction, and how to discover a formula.',
-            path: 'lessons/discrete/sums-and-induction.html', prereqs: [], minutes: 120, added: '2026-12-13' },
+            summary: 'Gauss’s trick, sigma notation, the geometric sum, proof by induction, telescoping, and how to discover a formula with finite differences.',
+            path: 'lessons/discrete/sums-and-induction.html', prereqs: [], minutes: 100, added: '2026-12-13' },
           { id: 'counting', status: 'planned', title: 'Counting and binomial coefficients',
             summary: 'Permutations, combinations, Pascal’s triangle, the binomial theorem, and counting by bijection.', prereqs: ['sums-and-induction'] },
           { id: 'inclusion-exclusion', status: 'planned', title: 'Pigeonhole and inclusion–exclusion',
@@ -91,8 +91,11 @@ window.CATALOG = {
             summary: 'Which numbers are squares mod p, the Legendre symbol, and quadratic reciprocity.', prereqs: ['modular-arithmetic'] },
         ] },
         { title: 'p-adic numbers', lessons: [
+          { id: 'two-adic-numbers', status: 'ready', title: 'Two’s complement and the 2-adic numbers',
+            summary: 'Why 1 + 2 + 4 + 8 + ⋯ = −1 in every register: the 2-adic distance, fractions as infinite bit strings, and division by multiplication.', prereqs: ['sums-and-induction'],
+            path: 'lessons/number-theory/two-adic-numbers.html', minutes: 70, added: '2026-12-14' },
           { id: 'p-adic-numbers', status: 'ready', title: 'p-adic numbers: the other way to measure size',
-            summary: 'The p-adic absolute value, ℚₚ as the other completion of ℚ, why bases 2, 8, 16 and −2 are all ℤ₂ while base 10 is ℤ₂ × ℤ₅, prime fields, Ostrowski.', prereqs: ['real-numbers', 'modular-arithmetic'],
+            summary: 'The p-adic absolute value, ℚₚ as the other completion of ℚ, why bases 2, 8, 16 and −2 are all ℤ₂ while base 10 is ℤ₂ × ℤ₅, prime fields, Ostrowski.', prereqs: ['two-adic-numbers', 'real-numbers', 'modular-arithmetic'],
             path: 'lessons/number-theory/p-adic-numbers.html', minutes: 100, added: '2026-12-13' },
           { id: 'hensel-lemma', status: 'planned', title: 'Hensel’s lemma: solving equations digit by digit',
             summary: 'Newton’s method in ℤₚ: lifting solutions mod p to p-adic ones, √−7 in the 2-adics, and fast modular arithmetic.', prereqs: ['p-adic-numbers', 'quadratic-residues'] },
@@ -230,6 +233,7 @@ window.CATALOG = {
       blurb: 'From finite sums to the Riemann zeta function: what it really means to say that this divergent sum “equals” −1/12, and why the number keeps turning up. Detours are worth it, but the main argument does not depend on them.',
       steps: [
         'sums-and-induction',
+        { id: 'two-adic-numbers', detour: true },
         { id: 'real-numbers', detour: true },
         'convergence',
         { id: 'numerical-summation', detour: true },

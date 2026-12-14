@@ -14,14 +14,21 @@
 <body data-lesson="p-adic-numbers">
 <article class="lesson">
 
-<p>In the <a href="../discrete/sums-and-induction.html#two-adic">2-adic interlude</a> you saw that a two’s-complement register is a
-2-adic number cut off after $N$ bits, and that $1 + 2 + 4 + \cdots = -1$ is a genuine limit once “small” means “divisible by a high power of 2”.
-This lesson takes that idea seriously for <em>every</em> prime $p$, and answers a question it raises: what does the <strong>base</strong> have to do with it?
-Why are base 2, base 8, base 16 and even base −2 all the same 2-adic numbers, why is base 10 secretly a 2-adic and a 5-adic number glued together,
-and why do mathematicians insist on a <em>prime</em> $p$?</p>
+<p>In <a href="two-adic-numbers.html"><em>Two’s complement and the 2-adic numbers</em></a> you saw that a register is a 2-adic number cut off after $N$ bits, and that
+$1 + 2 + 4 + \cdots = -1$ is a genuine limit once “small” means “divisible by a high power of 2”. This lesson does the same for <em>every</em> prime $p$, and answers the
+question that raises: what does the <strong>base</strong> have to do with it?</p>
+<ul>
+  <li>the $p$-adic absolute value, and the tree picture of $p$-adic distance;</li>
+  <li>$\mathbb{Q}_p$: numbers written as base-$p$ strings that are infinite to the left, and how to compute their digits;</li>
+  <li>why base 2, 4, 8, 16 and even −2 all give the <em>same</em> 2-adic numbers;</li>
+  <li>why base 10 is secretly a 2-adic and a 5-adic number glued together, with strange consequences, and why the theory insists on a <em>prime</em>;</li>
+  <li>Ostrowski’s theorem: $\mathbb{R}$ and the $\mathbb{Q}_p$ are the only ways to complete $\mathbb{Q}$.</li>
+</ul>
 
 <!-- ============================================================ -->
 <h2 id="absolute-value">The p-adic absolute value</h2>
+
+<p>The 2-adic ruler measured a number by how many factors 2 it contains. Nothing about 2 was special, so do the same for any prime $p$.</p>
 
 <div class="box def" data-title="(p-adic valuation and absolute value)">
   <p>Fix a prime $p$. Every non-zero rational can be written as $x = p^{v}\cdot\frac{a}{b}$ with $a, b$ not divisible by $p$.
@@ -35,135 +42,174 @@ and why do mathematicians insist on a <em>prime</em> $p$?</p>
   $|1024|_2 = \frac{1}{1024}$ but $|1024|_5 = 1$.</p>
 </div>
 
-<div class="quiz" id="q-abs-5" data-answer="1/125">
-  <p>What is $|750|_5$?</p>
-  <div class="explain"><p>$750 = 5^3 \cdot 6$, so $|750|_5 = 5^{-3} = \frac1{125}$.</p></div>
-</div>
-
 <p>Two properties make $|\cdot|_p$ a genuine way of measuring size:</p>
 <ul>
-  <li><strong>Multiplicative:</strong> $|xy|_p = |x|_p\,|y|_p$, because factors of $p$ add up when you multiply. (Here the primality of $p$ matters, as you will see.)</li>
+  <li><strong>Multiplicative:</strong> $|xy|_p = |x|_p\,|y|_p$, because the factors $p$ of $x$ and $y$ add up when you multiply. (This is where it matters that $p$ is prime, as the base-10 section shows.)</li>
   <li><strong>Ultrametric:</strong> $|x + y|_p \le \max\big(|x|_p, |y|_p\big)$, which is stronger than the usual triangle inequality. If both $x$ and $y$ are divisible by $p^k$, so is $x + y$.</li>
 </ul>
 
-<div class="problem" id="p-ultrametric" data-level="2">
-  <p>Prove the ultrametric inequality for integers $x, y$, and then the “isosceles” refinement: if $|x|_p \ne |y|_p$, then $|x + y|_p = \max\big(|x|_p, |y|_p\big)$ exactly.</p>
-  <div class="hint"><p>Write $x = p^a u$ and $y = p^b w$ with $p \nmid u, w$, and assume $a \le b$. Factor $p^a$ out of $x + y$.</p></div>
-  <div class="hint"><p>For the refinement, take $a &lt; b$. What is $u + p^{b-a}w$ modulo $p$?</p></div>
-  <div class="solution">
-    <p>With $a \le b$: $x + y = p^a\big(u + p^{b-a}w\big)$, so $p^a$ divides $x+y$ and $v_p(x+y) \ge a = \min(a, b)$. Hence
-    $|x+y|_p = p^{-v_p(x+y)} \le p^{-a} = \max\big(|x|_p, |y|_p\big)$.</p>
-    <p>If $a &lt; b$, then $u + p^{b-a}w \equiv u \not\equiv 0 \pmod p$, so the bracket contributes no extra factor $p$: $v_p(x+y) = a$ exactly, and
-    $|x+y|_p = p^{-a} = \max\big(|x|_p,|y|_p\big)$. ∎ (For rationals, apply the same argument to numerators over a common denominator.)</p>
-    <p>Check with $p = 2$: $|4|_2 = \frac14$, $|6|_2 = \frac12$, and $|4 + 6|_2 = |10|_2 = \frac12$ ✓. In every triangle, the two longest sides are equal.</p>
-  </div>
-</div>
-
 <h3>A picture: the p-adic integers as a tree</h3>
-<p>Read a number’s base-$p$ digits from the <em>right</em>, and walk down a tree: the last digit picks one of $p$ branches, the next digit one of $p$ sub-branches, and so on.
-Two numbers are $p$-adically close when their paths stay together for a long time, that is, when they share many last digits.
-Their distance is $p^{-(\text{depth where they split})}$.</p>
+<p>Write a number in base $p$ and read its digits from the <em>right</em>. Walk down a tree: the last digit picks one of $p$ branches, the next digit one of $p$ sub-branches,
+and so on. Two numbers are $p$-adically close when their paths stay together for a long time, that is, when they share many last digits. If the paths split at depth $m$,
+the distance is $p^{-m}$.</p>
 
 <figure class="fig">
   <div class="fig-controls">
-    <label>p <select id="tree-p"><option>2</option><option>3</option><option>5</option></select></label>
-    <label><span style="color:var(--blue)">x</span> <input type="number" id="tree-x" value="3" style="width:80px"></label>
-    <label><span style="color:var(--accent)">y</span> <input type="number" id="tree-y" value="11" style="width:80px"></label>
+    <label>p <select id="tree-p"><option>2</option><option selected>3</option><option>5</option></select></label>
+    <label><span style="color:var(--blue)">x</span> <input type="number" id="tree-x" value="5" style="width:80px"></label>
+    <label><span style="color:var(--accent)">y</span> <input type="number" id="tree-y" value="23" style="width:80px"></label>
   </div>
   <canvas id="tree-canvas" style="height:300px"></canvas>
   <div class="readout" id="tree-readout"></div>
-  <figcaption>Paths follow the last digits of $x$ and $y$ in base $p$ (negative numbers use their infinite expansions, like …1111 for −1). Green: the shared part of the path.</figcaption>
+  <figcaption>Paths follow the last digits of $x$ and $y$ in base $p$ (negative numbers use their infinite expansions, like …2222 for −1 in base 3). Green: the shared part of the path.
+  Try $x = 1$ and $y = 1 + 3^4 = 82$ in base 3.</figcaption>
 </figure>
 
+<p>The tree also explains the strange geometry. Take three numbers: two of them split off from each other at some depth, and the third splits off from the pair
+at the same depth or higher up. So of the three distances, the two largest are always equal: <em>every triangle is isosceles</em>.</p>
+
+<div class="tryit">
+  <div class="quiz" id="q-abs-5" data-answer="1/125">
+    <p>What is $|750|_5$?</p>
+    <div class="explain"><p>$750 = 5^3 \cdot 6$, so $|750|_5 = 5^{-3} = \frac1{125}$. In base 5, $750 = 11000_5$: three trailing zeros.</p></div>
+  </div>
+
+  <div class="problem" id="p-ultrametric" data-level="2">
+    <p>Prove the ultrametric inequality for integers $x, y$, and then the “isosceles” refinement: if $|x|_p \ne |y|_p$, then $|x + y|_p = \max\big(|x|_p, |y|_p\big)$ exactly.</p>
+    <div class="hint"><p>Write $x = p^a u$ and $y = p^b w$ with $p \nmid u, w$, and assume $a \le b$. Factor $p^a$ out of $x + y$.</p></div>
+    <div class="hint"><p>For the refinement, take $a &lt; b$. What is $u + p^{b-a}w$ modulo $p$?</p></div>
+    <div class="solution">
+      <p>With $a \le b$: $x + y = p^a\big(u + p^{b-a}w\big)$, so $p^a$ divides $x+y$ and $v_p(x+y) \ge a = \min(a, b)$. Hence
+      $|x+y|_p = p^{-v_p(x+y)} \le p^{-a} = \max\big(|x|_p, |y|_p\big)$.</p>
+      <p>If $a &lt; b$, then $u + p^{b-a}w \equiv u \not\equiv 0 \pmod p$, so the bracket contributes no extra factor $p$: $v_p(x+y) = a$ exactly, and
+      $|x+y|_p = p^{-a} = \max\big(|x|_p,|y|_p\big)$. $\blacksquare$ (For rationals, apply the same argument to numerators over a common denominator.)</p>
+      <p>Check with $p = 2$: $|4|_2 = \frac14$, $|6|_2 = \frac12$, and $|4 + 6|_2 = |10|_2 = \frac12$ ✓.</p>
+    </div>
+  </div>
+</div>
+
 <!-- ============================================================ -->
-<h2 id="q-p">ℚₚ: completing ℚ with a different ruler</h2>
+<h2 id="q-p">ℚₚ: numbers that are infinite to the left</h2>
 
 <p>The <a href="real-numbers.html#building">real numbers</a> are what you get by adding limits for all Cauchy sequences of rationals, measured with $|x - y|$.
-Do the same with $|x - y|_p$ and you get the <strong>p-adic numbers</strong> $\mathbb{Q}_p$. Inside sit the <strong>p-adic integers</strong> $\mathbb{Z}_p$, the
-numbers with $|x|_p \le 1$. Concretely:</p>
+Do the same with $|x - y|_p$ and you get the <strong>p-adic numbers</strong> $\mathbb{Q}_p$. Inside sit the <strong>p-adic integers</strong> $\mathbb{Z}_p$, the numbers with
+$|x|_p \le 1$, which are the infinite paths down the tree. Concretely:</p>
 
 <div class="box thm" data-title="(p-adic integers as digit strings)">
   <p>Every $p$-adic integer has a unique expansion
   $$x = d_0 + d_1 p + d_2 p^2 + \cdots \qquad (d_k \in \{0, 1, \dots, p-1\}),$$
   an infinite base-$p$ string running to the <em>left</em>: $x = \ldots d_3 d_2 d_1 d_0$. The series always converges, because $|d_k p^k|_p \le p^{-k} \to 0$.
-  Every rational $\frac aq$ with $p \nmid q$ is a $p$-adic integer. General elements of $\mathbb{Q}_p$ just allow finitely many digits after the point.</p>
+  Every rational $\frac aq$ with $p \nmid q$ is a $p$-adic integer. General elements of $\mathbb{Q}_p$ allow finitely many digits after the point.</p>
 </div>
 
-<p>Some 5-adic expansions (subscript 5 for base 5):</p>
+<p>Some 5-adic expansions:</p>
 <table class="plain">
   <tr><th>number</th><th>5-adic digits</th><th>why</th></tr>
-  <tr><td>$-1$</td><td><code>…44444</code>₅</td><td>add 1 and every digit carries: …00000</td></tr>
-  <tr><td>$-\tfrac14$</td><td><code>…11111</code>₅</td><td>$\sum 5^k = \frac{1}{1-5}$</td></tr>
-  <tr><td>$\tfrac12$</td><td><code>…22223</code>₅</td><td>$2\times\ldots22223 = \ldots00001$</td></tr>
-  <tr><td>$\tfrac13$</td><td><code>…31313132</code>₅</td><td>eventually periodic, like any fraction</td></tr>
+  <tr><td>$-1$</td><td><code>…44444</code></td><td>add 1 and every digit carries: …00000</td></tr>
+  <tr><td>$-\tfrac14$</td><td><code>…11111</code></td><td>$\sum 5^k = \frac{1}{1-5}$</td></tr>
+  <tr><td>$\tfrac12$</td><td><code>…22223</code></td><td>$2\times\ldots22223 = \ldots00001$</td></tr>
+  <tr><td>$\tfrac13$</td><td><code>…31313132</code></td><td>eventually periodic, like any fraction</td></tr>
 </table>
 
-<p>How do you compute the digits? The last digit $d_0$ of $\frac aq$ is the solution of $q\,d_0 \equiv a \pmod p$. Subtract it and divide by $p$:
-$\frac{a - d_0 q}{p\,q}$ is again a $p$-adic integer, and its last digit is $d_1$. Repeat. That is long division, run from the right.</p>
+<h3>Computing the digits: long division from the right</h3>
+<p>Ordinary long division produces the digits of $\frac aq$ from the left. The $p$-adic version produces them from the right:</p>
+<ol>
+  <li>The last digit $d_0$ must make $q\cdot d_0 \equiv a \pmod p$, since only the last digit of $q\cdot\frac aq$ matters modulo $p$. Solve it: $d_0 = a\cdot q^{-1} \bmod p$.</li>
+  <li>Subtract it and divide by $p$: $\frac{a/q - d_0}{p} = \frac{a - d_0 q}{p\,q}$. The numerator $a - d_0 q$ is divisible by $p$ (that is how $d_0$ was chosen), so this is again a fraction $\frac{a'}{q}$ with the same denominator.</li>
+  <li>Repeat with $a'$. Since the numerators stay bounded, they eventually repeat, and so do the digits.</li>
+</ol>
+<p>The figure runs these steps. For $\frac13$ in base 5: $3 d_0 \equiv 1 \pmod 5$ gives $d_0 = 2$; then $\frac{1 - 6}{5} = -1$, so the next fraction is $-\frac13$, and so on.</p>
 
-<div class="lab" id="lab-padic-digits">
-  <p>Implement <code>adic_digits(a, q, b, n)</code>: the last <code>n</code> digits of $\frac aq$ in base $b$, least significant first. Use the recipe above:
-  <code>d = a * pow(q, -1, b) % b</code>, then <code>a = (a - d*q) // b</code>. It works for any base $b \ge 2$ that shares no prime with $q$, so the
-  starter also prints base 10.</p>
-  <script type="text/x-python" class="starter">
-    def adic_digits(a, q, b, n):
-        """Last n base-b digits of the b-adic number a/q (gcd(q, b) = 1), least significant first."""
-        digits = []
-        # your code: n times, find the last digit d, record it, and replace a/q by (a/q - d)/b
-        return digits
+<figure class="fig">
+  <div class="fig-controls">
+    <label>a <input type="number" id="ld-a" value="1" style="width:70px"></label>
+    <label>/ q <input type="number" id="ld-q" value="3" min="1" style="width:70px"></label>
+    <label>base <select id="ld-b"><option>2</option><option>3</option><option selected>5</option><option>7</option><option>10</option></select></label>
+  </div>
+  <table class="calc" id="ld-table"></table>
+  <div class="readout" id="ld-readout"></div>
+  <figcaption>Each row finds one digit: $d$ solves $q\cdot d \equiv a \pmod{\text{base}}$, then $a$ is replaced by $(a - d\,q)/\text{base}$. When a numerator repeats, the digits repeat.</figcaption>
+</figure>
 
-    def show(a, q, b, n=16):
-        ds = adic_digits(a, q, b, n)
-        return "…" + "".join("0123456789ABCDEF"[d] for d in reversed(ds))
+<div class="tryit">
+  <div class="lab" id="lab-padic-digits">
+    <p>Implement <code>adic_digits(a, q, b, n)</code>: the last <code>n</code> digits of $\frac aq$ in base $b$, least significant first, exactly as in the figure:
+    <code>d = a * pow(q, -1, b) % b</code>, then <code>a = (a - d*q) // b</code>. It works for any base $b \ge 2$ that shares no prime with $q$, so the
+    starter also prints base 10.</p>
+    <script type="text/x-python" class="starter">
+      def adic_digits(a, q, b, n):
+          """Last n base-b digits of the b-adic number a/q (gcd(q, b) = 1), least significant first."""
+          digits = []
+          # your code: n times, find the last digit d, record it, and replace a/q by (a/q - d)/b
+          return digits
 
-    for a, q in [(-1, 1), (1, 2), (-1, 4), (1, 3)]:
-        print(f"{a:>2}/{q} in Z5:  {show(a, q, 5)}")
-    for a, q in [(-1, 1), (1, 3), (1, 7), (-1, 9)]:
-        print(f"{a:>2}/{q} in base 10: {show(a, q, 10)}")
-  </script>
-  <script type="text/x-python" class="tests">
-    assert adic_digits(-1, 1, 2, 8) == [1] * 8, "−1 is …11111111 in base 2"
-    assert adic_digits(-1, 3, 2, 6) == [1, 0, 1, 0, 1, 0], "−1/3 is …010101 in base 2 (least significant first: 1, 0, 1, 0, …)"
-    assert adic_digits(1, 2, 5, 5) == [3, 2, 2, 2, 2], "1/2 is …22223 in base 5"
-    assert adic_digits(-1, 4, 5, 6) == [1] * 6, "−1/4 is …111111 in base 5"
-    import random
-    for _ in range(200):
-        b = random.choice([2, 3, 5, 7, 10, 12])
-        q = random.choice([x for x in range(1, 60) if all(x % p for p in (2, 3, 5, 7) if b % p == 0)])
-        a, n = random.randint(-500, 500), random.randint(1, 12)
-        ds = adic_digits(a, q, b, n)
-        assert all(0 <= d < b for d in ds), "digits must be in 0 .. b−1"
-        x = sum(d * b**k for k, d in enumerate(ds))
-        assert (x * q - a) % b**n == 0, f"wrong digits for {a}/{q} in base {b}"
-  </script>
-  <script type="text/x-python" class="solution">
-    def adic_digits(a, q, b, n):
-        """Last n base-b digits of the b-adic number a/q (gcd(q, b) = 1), least significant first."""
-        digits = []
-        for _ in range(n):
-            d = a * pow(q, -1, b) % b   # last digit: solves q*d ≡ a (mod b)
-            digits.append(d)
-            a = (a - d * q) // b        # exact division: (a/q − d)/b = (a − d·q)/(b·q)
-        return digits
+      def show(a, q, b, n=16):
+          ds = adic_digits(a, q, b, n)
+          return "…" + "".join("0123456789ABCDEF"[d] for d in reversed(ds))
 
-    def show(a, q, b, n=16):
-        ds = adic_digits(a, q, b, n)
-        return "…" + "".join("0123456789ABCDEF"[d] for d in reversed(ds))
+      for a, q in [(-1, 1), (1, 2), (-1, 4), (1, 3)]:
+          print(f"{a:>2}/{q} in Z5:  {show(a, q, 5)}")
+      for a, q in [(-1, 1), (1, 3), (1, 7), (-1, 9)]:
+          print(f"{a:>2}/{q} in base 10: {show(a, q, 10)}")
+    </script>
+    <script type="text/x-python" class="tests">
+      assert adic_digits(-1, 1, 2, 8) == [1] * 8, "−1 is …11111111 in base 2"
+      assert adic_digits(-1, 3, 2, 6) == [1, 0, 1, 0, 1, 0], "−1/3 is …010101 in base 2 (least significant first: 1, 0, 1, 0, …)"
+      assert adic_digits(1, 2, 5, 5) == [3, 2, 2, 2, 2], "1/2 is …22223 in base 5"
+      assert adic_digits(-1, 4, 5, 6) == [1] * 6, "−1/4 is …111111 in base 5"
+      import random
+      for _ in range(200):
+          b = random.choice([2, 3, 5, 7, 10, 12])
+          q = random.choice([x for x in range(1, 60) if all(x % p for p in (2, 3, 5, 7) if b % p == 0)])
+          a, n = random.randint(-500, 500), random.randint(1, 12)
+          ds = adic_digits(a, q, b, n)
+          assert all(0 <= d < b for d in ds), "digits must be in 0 .. b−1"
+          x = sum(d * b**k for k, d in enumerate(ds))
+          assert (x * q - a) % b**n == 0, f"wrong digits for {a}/{q} in base {b}"
+    </script>
+    <script type="text/x-python" class="solution">
+      def adic_digits(a, q, b, n):
+          """Last n base-b digits of the b-adic number a/q (gcd(q, b) = 1), least significant first."""
+          digits = []
+          for _ in range(n):
+              d = a * pow(q, -1, b) % b   # last digit: solves q*d ≡ a (mod b)
+              digits.append(d)
+              a = (a - d * q) // b        # exact division: (a/q − d)/b = (a − d·q)/(b·q)
+          return digits
 
-    for a, q in [(-1, 1), (1, 2), (-1, 4), (1, 3)]:
-        print(f"{a:>2}/{q} in Z5:  {show(a, q, 5)}")
-    for a, q in [(-1, 1), (1, 3), (1, 7), (-1, 9)]:
-        print(f"{a:>2}/{q} in base 10: {show(a, q, 10)}")
-  </script>
+      def show(a, q, b, n=16):
+          ds = adic_digits(a, q, b, n)
+          return "…" + "".join("0123456789ABCDEF"[d] for d in reversed(ds))
+
+      for a, q in [(-1, 1), (1, 2), (-1, 4), (1, 3)]:
+          print(f"{a:>2}/{q} in Z5:  {show(a, q, 5)}")
+      for a, q in [(-1, 1), (1, 3), (1, 7), (-1, 9)]:
+          print(f"{a:>2}/{q} in base 10: {show(a, q, 10)}")
+    </script>
+  </div>
 </div>
 
 <!-- ============================================================ -->
 <h2 id="same-numbers">Same numbers, different digits: base 2, 4, 8, 16 and −2</h2>
 
-<p>Which base you write in is a separate choice from which number system you are in. What decides the number system is which numbers count as small,
-that is, which series $\sum d_k b^k$ converge. In base 8, $|8^k|_2 = 2^{-3k} \to 0$, so every infinite octal string converges <em>2-adically</em>,
-and it converges to exactly the number whose binary string you get by expanding each octal digit into 3 bits. Octal is binary grouped in threes;
-hex is binary grouped in fours. They are the same 2-adic integers $\mathbb{Z}_2$ in different coordinates, and you have seen them in every debugger:</p>
+<p>The base you write in and the number system you are in are two separate choices. What decides the number system is which numbers count as <em>small</em>, and therefore
+which infinite strings $\sum d_k b^k$ converge. In base 8, $|8^k|_2 = 2^{-3k} \to 0$, so every infinite octal string converges <em>2-adically</em>. And it converges to exactly the
+number whose binary string you get by expanding each octal digit into 3 bits.</p>
+
+<p>So octal is binary grouped in threes, and hex is binary grouped in fours, also for infinite strings. They are the same 2-adic integers $\mathbb{Z}_2$ in different coordinates.
+The figure groups the bits of a 2-adic number both ways.</p>
+
+<figure class="fig">
+  <div class="fig-controls">
+    <label>number <select id="gr-x">
+      <option value="-1,1">−1</option><option value="-1,3">−1/3</option><option value="1,3" selected>1/3</option><option value="-1,7">−1/7</option><option value="1,5">1/5</option><option value="-5,1">−5</option>
+    </select></label>
+    <label>group bits by <select id="gr-k"><option value="2">2 (base 4)</option><option value="3" selected>3 (base 8)</option><option value="4">4 (base 16)</option></select></label>
+  </div>
+  <div id="gr-out" class="nomath" style="padding:14px; font-family: ui-monospace, monospace; font-size:17px; overflow-x:auto"></div>
+  <div class="readout" id="gr-readout"></div>
+  <figcaption>The last 24 bits, coloured in groups. Each group is one digit in the bigger base. Nothing is computed: regrouping is the whole conversion.</figcaption>
+</figure>
 
 <table class="plain">
   <tr><th>2-adic number</th><th>binary</th><th>octal</th><th>hex</th><th>negabinary (base −2)</th></tr>
@@ -174,38 +220,16 @@ hex is binary grouped in fours. They are the same 2-adic integers $\mathbb{Z}_2$
   <tr><td>$\tfrac15$</td><td><code>…11001101</code></td><td><code>…146315</code></td><td><code>…CCCD</code></td><td><code>…11011101</code></td></tr>
 </table>
 
-<p>Note the $-\frac17$ row: $-\frac17 = \frac{1}{1-8} = \sum 8^k$, which is “all ones” <em>in octal</em>, just as $-1 = \sum 2^k$ is all ones in binary.</p>
-
-<div class="predict" id="pr-four-adic">
-  <p>Are the 4-adic integers (base 4, digits 0–3) a <em>different</em> number system from the 2-adic integers?</p>
-  <ol class="choices">
-    <li>Yes: different base, different numbers.</li>
-    <li data-correct>No: they are the same numbers, written with pairs of bits.</li>
-    <li>Partly: they contain the 2-adic integers, plus extra ones.</li>
-  </ol>
-  <div class="reveal">
-    <p>Same numbers. $|4|_2 = \frac14$, so “divisible by a high power of 4” and “divisible by a high power of 2” are the same notion of small,
-    and a base-4 digit is just a pair of bits. In general, what matters is the <strong>set of primes dividing the base</strong>. Base 2, 4, 8, 16, 32, … all give $\mathbb{Z}_2$.</p>
-  </div>
-</div>
-
-<div class="quiz" id="q-octal-third" data-answer="5253" data-placeholder="digits only, e.g. 1234">
-  <p>Group the bits of $\frac13 = \ldots 101010101011_2$ in threes. What are the last four octal digits of $\frac13$?</p>
-  <div class="explain"><p>From the right: <code>011</code> = 3, <code>101</code> = 5, <code>010</code> = 2, <code>101</code> = 5, so $\ldots5253_8$.
-  Check: $3 \times 5253_8 = 3 \times 2731 = 8193 = 2\cdot 8^4 + 1$, which ends in …0001 in octal ✓.</p></div>
-</div>
+<p>You have seen these in debuggers: $-1$ is <code>0xFFFFFFFF</code>, and <code>0xAAAAAAAB</code> is the compiler’s $\frac13$. Note the $-\frac17$ row:
+$-\frac17 = \frac{1}{1-8} = \sum 8^k$, which is “all ones” <em>in octal</em>, just as $-1 = \sum 2^k$ is all ones in binary.</p>
 
 <h3>Negabinary: base −2</h3>
 <p>Since $|-2|_2 = |2|_2 = \frac12$, base $-2$ with digits $\{0, 1\}$ works just as well: every 2-adic integer has exactly one expansion
-$d_0 + d_1(-2) + d_2(-2)^2 + \cdots$. The difference is cosmetic but striking: in negabinary <em>every ordinary integer has a finite string, with no minus sign</em>.</p>
+$d_0 + d_1(-2) + d_2(-2)^2 + \cdots$, with place values $1, -2, 4, -8, 16, \dots$ The difference is cosmetic but striking: in negabinary <em>every ordinary integer has a finite
+string, with no minus sign</em>.</p>
 $$-1 = 11_{-2}\;(= -2 + 1), \qquad 2 = 110_{-2}\;(= 4 - 2), \qquad 6 = 11010_{-2}\;(= 16 - 8 - 2).$$
-<p>And the all-ones string now means something else: $1 - 2 + 4 - 8 + \cdots = \frac{1}{1-(-2)} = \frac13$. The same infinite string <code>…1111</code> is $-1$ in binary and $\frac13$ in negabinary.</p>
-
-<div class="quiz" id="q-negabinary" data-type="text" data-answer="1111|…1111|...1111|01111|001111">
-  <p>Write $-5$ in negabinary (digits only).</p>
-  <div class="hint"><p>The place values are $1, -2, 4, -8, 16, \dots$ Try using $-8$.</p></div>
-  <div class="explain"><p>$-5 = -8 + 4 - 2 + 1 = 1111_{-2}$.</p></div>
-</div>
+<p>And the all-ones string now means something else: $1 - 2 + 4 - 8 + \cdots = \frac{1}{1-(-2)} = \frac13$. The same infinite string <code>…1111</code> is $-1$ in binary and
+$\frac13$ in negabinary.</p>
 
 <div class="box eng" data-title="(the negabinary bit trick)">
   <p>A known trick converts a two’s-complement integer to negabinary: <code>(n + M) ^ M</code> with the mask <code>M = 0xAAAA…AA</code>
@@ -213,112 +237,87 @@ $$-1 = 11_{-2}\;(= -2 + 1), \qquad 2 = 110_{-2}\;(= 4 - 2), \qquad 6 = 11010_{-2
   2-adic identity, valid for every 2-adic integer, not just for 32-bit words. Try it: $n = -5$ gives <code>0b1111</code>, and $n = 11$ gives <code>0b11111</code> $= 16 - 8 + 4 - 2 + 1$.</p>
 </div>
 
+<div class="box history" data-title="(negative bases, 1885 and 1959)">
+  <p>Vittorio Grünwald described arithmetic in negative bases in 1885, and the idea was rediscovered several times. In Poland it was built into hardware: the experimental
+  computers SKRZAT 1 and BINEG (around 1957–1959) worked in negabinary, so they needed no sign handling at all. Two’s complement won because it uses the same adder for
+  signed and unsigned numbers.</p>
+</div>
+
+<div class="tryit">
+  <div class="predict" id="pr-four-adic">
+    <p>Are the 4-adic integers (base 4, digits 0–3) a <em>different</em> number system from the 2-adic integers?</p>
+    <ol class="choices">
+      <li>Yes: different base, different numbers.</li>
+      <li data-correct>No: they are the same numbers, written with pairs of bits.</li>
+      <li>Partly: they contain the 2-adic integers, plus extra ones.</li>
+    </ol>
+    <div class="reveal">
+      <p>Same numbers. $|4|_2 = \frac14$, so “divisible by a high power of 4” and “divisible by a high power of 2” are the same notion of small,
+      and a base-4 digit is just a pair of bits (set “group by 2” in the figure). What matters is the <strong>set of primes dividing the base</strong>: base 2, 4, 8, 16, 32, … all give $\mathbb{Z}_2$.</p>
+    </div>
+  </div>
+
+  <div class="quiz" id="q-octal-third" data-answer="5253" data-placeholder="digits only, e.g. 1234">
+    <p>Group the bits of $\frac13 = \ldots 101010101011_2$ in threes. What are the last four octal digits of $\frac13$? (Do it by hand, then check in the figure.)</p>
+    <div class="explain"><p>From the right: <code>011</code> = 3, <code>101</code> = 5, <code>010</code> = 2, <code>101</code> = 5, so $\ldots5253_8$.
+    Check: $3 \times 5253_8 = 3 \times 2731 = 8193 = 2\cdot 8^4 + 1$, which ends in …0001 in octal ✓.</p></div>
+  </div>
+
+  <div class="quiz" id="q-negabinary" data-type="text" data-answer="1111|…1111|...1111|01111|001111">
+    <p>Write $-5$ in negabinary (digits only).</p>
+    <div class="hint"><p>The place values are $1, -2, 4, -8, 16, \dots$ Try using $-8$.</p></div>
+    <div class="explain"><p>$-5 = -8 + 4 - 2 + 1 = 1111_{-2}$.</p></div>
+  </div>
+</div>
+
 <!-- ============================================================ -->
 <h2 id="base-10">Base 10: a 2-adic and a 5-adic number glued together</h2>
 
-<p>Base 10 still defines a perfectly good set of left-infinite strings, the <strong>10-adic numbers</strong>, and their arithmetic is the schoolbook one.
-For example $-1 = \ldots9999$, $-\frac19 = \ldots1111$ (since $\sum 10^k = \frac{1}{1-10}$), $\frac13 = \ldots6667$, and $\frac17 = \ldots7142857143$:
+<p>Base 10 still defines a perfectly good set of left-infinite strings, the <strong>10-adic numbers</strong>, and their arithmetic is the schoolbook one with carries running left forever.
+For example $-1 = \ldots9999$, $-\frac19 = \ldots1111$ (since $\sum 10^k = \frac{1}{1-10}$), $\frac13 = \ldots6667$ (check: $3 \times 6667 = 20001$), and $\frac17 = \ldots7142857143$:
 the repeating block 142857 from the ordinary decimal $\frac17 = 0.142857\ldots$, now running leftwards.</p>
 
-<div class="quiz" id="q-10adic-third" data-answer="6667" data-placeholder="digits only">
-  <p>What are the last four digits of the 10-adic number $\frac13$? (Find the number ending in those digits that gives …0001 when multiplied by 3.)</p>
-  <div class="explain"><p>$3 \times 6667 = 20001$, which ends in 0001. So $\frac13 = \ldots6667$ in the 10-adics.</p></div>
-</div>
-
-<p>But 10 is not a prime. By the <strong>Chinese remainder theorem</strong>, knowing $x \bmod 10^k$ is the same as knowing both $x \bmod 2^k$ and $x \bmod 5^k$
-(because $10^k = 2^k\cdot5^k$ and the two factors share no prime). Letting $k \to \infty$:</p>
+<p>But 10 is not a prime, and that changes everything. By the <strong>Chinese remainder theorem</strong> (from <a href="modular-arithmetic.html#crt"><em>Modular arithmetic</em></a>),
+knowing $x \bmod 10^k$ is the same as knowing both $x \bmod 2^k$ and $x \bmod 5^k$, because $10^k = 2^k\cdot5^k$ and the two factors share no prime. Letting $k \to \infty$:</p>
 
 <div class="box thm" data-title="(10-adic = 2-adic × 5-adic)">
   <p>$$\mathbb{Z}_{10} \;\cong\; \mathbb{Z}_2 \times \mathbb{Z}_5 .$$
-  A 10-adic integer is <em>exactly</em> a pair (a 2-adic integer, a 5-adic integer), and a sequence converges 10-adically exactly when it converges
-  both 2-adically and 5-adically. Arithmetic happens in both components separately.</p>
+  A 10-adic integer is <em>exactly</em> a pair (a 2-adic integer, a 5-adic integer). A sequence converges 10-adically exactly when it converges
+  both 2-adically and 5-adically, and arithmetic happens in both components separately.</p>
 </div>
 
-<p>For a fraction like $\frac13$ both components are just $\frac13$ (in $\mathbb{Z}_2$ and in $\mathbb{Z}_5$). The surprise comes from pairs that no fraction can produce, like
-(1, 0) and (0, 1).</p>
+<h3>Numbers whose square is themselves</h3>
+<p>For a fraction like $\frac13$ both components are just $\frac13$. The surprise comes from pairs that no fraction produces. Solve $x^2 = x$. In $\mathbb{Z}_2$ and in $\mathbb{Z}_5$
+only $0$ and $1$ work (these have no zero divisors), so in $\mathbb{Z}_{10}$ there are four solutions, one for each pair: $(0,0) = 0$, $(1,1) = 1$, and two new ones,</p>
+$$e = (1, 0) = \ldots 8212890625, \qquad f = (0, 1) = \ldots 1787109376 .$$
+<p>You can find $e$ by squaring 5 over and over: $5, 25, 625, 390625, \dots$ Each squaring fixes more final digits, because $5^{2^k}$ is divisible by a growing power of 5 and
+(being odd) is $\equiv 1$ modulo a growing power of 2. The figure shows the digits settling. Then $f = 1 - e$.</p>
 
-<div class="predict" id="pr-idempotent">
-  <p>In ordinary arithmetic, $x^2 = x$ has only the solutions $0$ and $1$. Are there other 10-adic solutions?</p>
-  <ol class="choices">
-    <li>No: $x^2 = x$ means $x(x-1) = 0$, so $x = 0$ or $x = 1$.</li>
-    <li data-correct>Yes: there are exactly two more.</li>
-    <li>Yes: infinitely many.</li>
-  </ol>
-  <div class="reveal">
-    <p>Two more. In components, $x^2 = x$ must hold in $\mathbb{Z}_2$ and in $\mathbb{Z}_5$, where only $0$ and $1$ work. That gives four pairs:
-    (0, 0) = 0, (1, 1) = 1, and</p>
-    $$e = (1, 0) = \ldots 918212890625, \qquad f = (0, 1) = \ldots 081787109376 .$$
-    <p>Check the end: $0625^2 = 390625$, which ends in 0625 again, and $9376^2 = 87909376$, which ends in 9376 again. And $e + f = 1$, but
-    $$e\cdot f = (1, 0)\cdot(0, 1) = (0, 0) = 0,$$
-    although neither $e$ nor $f$ is $0$. The argument in option A breaks exactly here: “$x(x-1) = 0$ so one factor is $0$” is false in $\mathbb{Z}_{10}$.
-    Two non-zero numbers can multiply to zero: <strong>zero divisors</strong>.</p>
+<figure class="fig">
+  <div class="fig-controls">
+    <label>squarings <input type="range" id="sq-n" min="1" max="14" value="8"></label><output for="sq-n"></output>
   </div>
-</div>
+  <pre class="bits nomath" id="sq-out"></pre>
+  <div class="readout" id="sq-readout"></div>
+  <figcaption>$5, 5^2, 5^4, 5^8, \dots$ modulo $10^{20}$. Green digits already agree with $e$: about one more per squaring, so $5^{2^k}$ converges to $e$ in the 10-adic distance, slowly but surely.</figcaption>
+</figure>
 
-<div class="quiz" id="q-ef-zero" data-answer="0">
-  <p>Compute the last six digits of $890625 \times 109376$, the last six digits of $e$ and $f$.</p>
-  <div class="explain"><p>$890625 \times 109376 = 97\,415\,000\,000$, which ends in six zeros: the 10-adic product $e\cdot f$ is $0$ to every precision you check.</p></div>
-</div>
+<p>Now multiply them: $e\cdot f = (1, 0)\cdot(0, 1) = (0, 0) = 0$, although neither $e$ nor $f$ is 0. Check the ends: $890625 \times 109376$ ends in six zeros.
+So in $\mathbb{Z}_{10}$ two non-zero numbers can multiply to zero: there are <strong>zero divisors</strong>, and you cannot divide by everything that is non-zero.</p>
 
-<div class="problem" id="p-not-absolute" data-level="1">
-  <p>Try to define a “10-adic absolute value” $|x|_{10} = 10^{-v}$, where $v$ is the number of times 10 divides $x$. Show that it is <em>not</em>
-  multiplicative, and use $e\cdot f = 0$ to show that no multiplicative absolute value on $\mathbb{Z}_{10}$ can be positive for every non-zero number.</p>
-  <div class="hint"><p>Compare $|2|_{10}\cdot|5|_{10}$ with $|10|_{10}$.</p></div>
-  <div class="hint"><p>A multiplicative absolute value would give $|e|\cdot|f| = |e\cdot f|$. What is the right side?</p></div>
-  <div class="solution">
-    <p>Neither 2 nor 5 is divisible by 10, so $|2|_{10} = |5|_{10} = 1$, but $|10|_{10} = \frac1{10}$. Hence $|2\cdot5|_{10} \ne |2|_{10}\cdot|5|_{10}$.</p>
-    <p>More fundamentally, any multiplicative absolute value would give $|e|\cdot|f| = |ef| = |0| = 0$, so $|e| = 0$ or $|f| = 0$: a non-zero number of size zero.
-    That is why the theory is built on primes. For a prime $p$, “$p$ divides $xy$” forces “$p$ divides $x$ or $y$”, so $v_p(xy) = v_p(x) + v_p(y)$, $\mathbb{Z}_p$ has no zero divisors,
-    and $\mathbb{Q}_p$ is a field in which you can divide by anything non-zero. $\mathbb{Q}_{10} \cong \mathbb{Q}_2 \times \mathbb{Q}_5$ is not a field.</p>
-  </div>
-</div>
+<h3>Why the base must be prime</h3>
+<p>That is fatal for a theory of size. A multiplicative absolute value would give $|e|\cdot|f| = |0| = 0$, so a non-zero number would have size zero. For a prime $p$ this cannot happen:
+“$p$ divides $xy$” forces “$p$ divides $x$ or $y$” (Euclid’s lemma), so $v_p(xy) = v_p(x) + v_p(y)$, $\mathbb{Z}_p$ has no zero divisors, and $\mathbb{Q}_p$ is a field.
+$\mathbb{Q}_{10} \cong \mathbb{Q}_2 \times \mathbb{Q}_5$ is not.</p>
 
 <div class="box note" data-title="(prime fields: the last digit)">
-  <p>The same “why a prime?” question shows up in the <strong>prime field</strong> $\mathbb{F}_p = \mathbb{Z}/p\mathbb{Z}$: the numbers $0, 1, \dots, p-1$ with
-  arithmetic modulo $p$. It is a <em>field</em>, so every non-zero element has an inverse, exactly when $p$ is prime. Modulo 10 that fails for the same reason as above:
-  $2\cdot5 \equiv 0$, so $2$ has no inverse.</p>
-  <p>$\mathbb{F}_p$ is precisely the <strong>last digit</strong> of a $p$-adic integer. The last $k$ digits live in $\mathbb{Z}/p^k\mathbb{Z}$, and $\mathbb{Z}_p$ is the limit of
-  $\mathbb{Z}/p \leftarrow \mathbb{Z}/p^2 \leftarrow \mathbb{Z}/p^3 \leftarrow \cdots$: a prime field made infinitely precise. That is also how the square root of $-1$ below is found:
-  solve in $\mathbb{F}_5$ first ($2^2 = 4 = -1$), then lift digit by digit.</p>
-  <p>Engineers meet these fields all the time: $\mathbb{F}_2$ is bits with XOR (parity, CRCs), elliptic-curve cryptography computes in $\mathbb{F}_p$ for a prime $p$ of about 256 bits,
-  and Reed–Solomon codes and AES use $\mathbb{F}_{256}$, a field with $2^8$ elements built from polynomials over $\mathbb{F}_2$ rather than from numbers mod 256
-  (which would have zero divisors). “Prime field” also has a second meaning: the smallest field inside any field, which is always either $\mathbb{Q}$ or some $\mathbb{F}_p$.</p>
+  <p>The same question shows up in the <strong>prime field</strong> $\mathbb{F}_p = \mathbb{Z}/p\mathbb{Z}$ from <a href="modular-arithmetic.html#prime-fields"><em>Modular arithmetic</em></a>.
+  It is exactly the <strong>last digit</strong> of a $p$-adic integer. The last $k$ digits live in $\mathbb{Z}/p^k\mathbb{Z}$, and $\mathbb{Z}_p$ is the limit of
+  $\mathbb{Z}/p \leftarrow \mathbb{Z}/p^2 \leftarrow \mathbb{Z}/p^3 \leftarrow \cdots$: a prime field made infinitely precise. Modulo 10 the last digit already has zero divisors ($2\cdot 5 \equiv 0$),
+  and the 10-adics inherit them.</p>
 </div>
 
-<div class="quiz" id="q-f7-inverse" data-answer="5">
-  <p>In $\mathbb{F}_7$, what is $\frac13$? (The element $x \in \{0,\dots,6\}$ with $3x \equiv 1 \pmod 7$.)</p>
-  <div class="explain"><p>$3\cdot5 = 15 = 2\cdot7 + 1$, so $\frac13 = 5$ in $\mathbb{F}_7$. It is also the last digit of the 7-adic number $\frac13 = \ldots 4444445_7$.</p></div>
-</div>
-
-<div class="lab" id="lab-ten-adic">
-  <p>Exploration (no tests): build the two strange 10-adic numbers in two ways: by the Chinese remainder theorem, and by squaring 5 over and
-  over (each squaring fixes more digits). Then split a few 10-adic numbers into their 2-adic and 5-adic parts.</p>
-  <script type="text/x-python" class="starter">
-    N = 20
-    M = 10**N
-
-    # e = (1 in Z2, 0 in Z5): divisible by 5^N and ≡ 1 mod 2^N  (Chinese remainder theorem)
-    e = 5**N * pow(5**N, -1, 2**N) % M
-    f = (1 - e) % M
-    print("e   =", str(e).zfill(N))
-    print("f   =", str(f).zfill(N))
-    print("e²  =", str(e * e % M).zfill(N), "  (e² = e)")
-    print("e·f =", str(e * f % M).zfill(N), "  (zero divisors)")
-
-    # The same e, found by repeated squaring: 5, 25, 625, 390625, ...
-    x = 5
-    for _ in range(7):
-        print("squaring:", str(x).zfill(N))
-        x = x * x % M
-
-    # A 10-adic number is a pair (2-adic part, 5-adic part):
-    for name, val in [("1/3", pow(3, -1, M)), ("-1", M - 1), ("e", e), ("f", f)]:
-        print(f"{name:>4}: mod 2^8 = {val % 2**8:3}   mod 5^4 = {val % 5**4:3}")
-  </script>
-</div>
-
-<h3>The general rule</h3>
-<p>Base $b$ gives the “$b$-adic integers”, and they depend only on the set of primes dividing $b$: one factor $\mathbb{Z}_p$ per prime.</p>
+<p>The general rule: base $b$ gives the “$b$-adic integers”, and they depend only on the set of primes dividing $b$, with one factor $\mathbb{Z}_p$ per prime.</p>
 <table class="plain">
   <tr><th>bases</th><th>primes</th><th>number system</th></tr>
   <tr><td>2, 4, 8, 16, −2</td><td>2</td><td>$\mathbb{Z}_2$</td></tr>
@@ -328,15 +327,82 @@ the repeating block 142857 from the ordinary decimal $\frac17 = 0.142857\ldots$,
   <tr><td>6, 12, 18, 24, 36</td><td>2, 3</td><td>$\mathbb{Z}_2 \times \mathbb{Z}_3$</td></tr>
 </table>
 
-<div class="quiz" id="q-base12">
-  <p>Which base gives the same “adic” numbers as base 12?</p>
-  <ol class="choices">
-    <li data-why="Base 4 has only the prime 2, so it gives $\mathbb{Z}_2$, which is missing the 3-adic part.">4</li>
-    <li data-why="Base 9 has only the prime 3, so it gives $\mathbb{Z}_3$.">9</li>
-    <li data-correct>18</li>
-    <li data-why="Base 15 has the primes 3 and 5: that is $\mathbb{Z}_3\times\mathbb{Z}_5$.">15</li>
-  </ol>
-  <div class="explain"><p>$12 = 2^2\cdot 3$ and $18 = 2\cdot3^2$ both have the primes $\{2, 3\}$, so both give $\mathbb{Z}_2\times\mathbb{Z}_3$ (and base 6 does too).</p></div>
+<div class="tryit">
+  <div class="quiz" id="q-10adic-third" data-answer="7143" data-placeholder="digits only">
+    <p>What are the last four digits of the 10-adic number $\frac17$? (Find the number ending in those digits that gives …0001 when multiplied by 7.)</p>
+    <div class="explain"><p>$7 \times 7143 = 50001$, which ends in 0001. So $\frac17 = \ldots7143$ in the 10-adics.</p></div>
+  </div>
+
+  <div class="predict" id="pr-idempotent">
+    <p>How many solutions does $x^2 = x$ have in the 6-adic integers $\mathbb{Z}_6$?</p>
+    <ol class="choices">
+      <li>Two: $0$ and $1$.</li>
+      <li data-correct>Four.</li>
+      <li>Infinitely many.</li>
+    </ol>
+    <div class="reveal">
+      <p>Four. $6 = 2\cdot 3$, so $\mathbb{Z}_6 \cong \mathbb{Z}_2 \times \mathbb{Z}_3$, and $x^2 = x$ must hold in each component, where only 0 and 1 work. That gives the pairs
+      $(0,0), (1,1), (1,0), (0,1)$. In general a base with $r$ different primes gives $2^r$ solutions; for base 30 there are 8.</p>
+    </div>
+  </div>
+
+  <div class="quiz" id="q-ef-zero" data-answer="0">
+    <p>Compute the last six digits of $890625 \times 109376$, the last six digits of $e$ and $f$. (Give them as a number.)</p>
+    <div class="explain"><p>$890625 \times 109376 = 97\,415\,000\,000$, which ends in six zeros: the 10-adic product $e\cdot f$ is $0$ to every precision you check.</p></div>
+  </div>
+
+  <div class="problem" id="p-not-absolute" data-level="1">
+    <p>Try to define a “10-adic absolute value” $|x|_{10} = 10^{-v}$, where $v$ is the number of times 10 divides $x$. Show directly that it is <em>not</em>
+    multiplicative.</p>
+    <div class="hint"><p>Compare $|2|_{10}\cdot|5|_{10}$ with $|10|_{10}$.</p></div>
+    <div class="solution">
+      <p>Neither 2 nor 5 is divisible by 10, so $|2|_{10} = |5|_{10} = 1$, but $|10|_{10} = \frac1{10}$. Hence $|2\cdot5|_{10} \ne |2|_{10}\cdot|5|_{10}$.
+      And no cleverer definition can work, because of $e\cdot f = 0$ (see the text).</p>
+    </div>
+  </div>
+
+  <div class="quiz" id="q-f7-inverse" data-answer="5">
+    <p>In $\mathbb{F}_7$, what is $\frac13$? (The element $x \in \{0,\dots,6\}$ with $3x \equiv 1 \pmod 7$.)</p>
+    <div class="explain"><p>$3\cdot5 = 15 = 2\cdot7 + 1$, so $\frac13 = 5$ in $\mathbb{F}_7$. It is also the last digit of the 7-adic number $\frac13 = \ldots 4444445_7$ (try it in the long-division figure).</p></div>
+  </div>
+
+  <div class="quiz" id="q-base12">
+    <p>Which base gives the same “adic” numbers as base 12?</p>
+    <ol class="choices">
+      <li data-why="Base 4 has only the prime 2, so it gives $\mathbb{Z}_2$, which is missing the 3-adic part.">4</li>
+      <li data-why="Base 9 has only the prime 3, so it gives $\mathbb{Z}_3$.">9</li>
+      <li data-correct>18</li>
+      <li data-why="Base 15 has the primes 3 and 5: that is $\mathbb{Z}_3\times\mathbb{Z}_5$.">15</li>
+    </ol>
+    <div class="explain"><p>$12 = 2^2\cdot 3$ and $18 = 2\cdot3^2$ both have the primes $\{2, 3\}$, so both give $\mathbb{Z}_2\times\mathbb{Z}_3$ (and base 6 does too).</p></div>
+  </div>
+
+  <div class="lab" id="lab-ten-adic">
+    <p>Exploration (no tests): build the two strange 10-adic numbers in two ways, by the Chinese remainder theorem and by squaring, and split a few 10-adic numbers into their
+    2-adic and 5-adic parts.</p>
+    <script type="text/x-python" class="starter">
+      N = 20
+      M = 10**N
+
+      # e = (1 in Z2, 0 in Z5): divisible by 5^N and ≡ 1 mod 2^N  (Chinese remainder theorem)
+      e = 5**N * pow(5**N, -1, 2**N) % M
+      f = (1 - e) % M
+      print("e   =", str(e).zfill(N))
+      print("f   =", str(f).zfill(N))
+      print("e²  =", str(e * e % M).zfill(N), "  (e² = e)")
+      print("e·f =", str(e * f % M).zfill(N), "  (zero divisors)")
+
+      # The same e, found by repeated squaring: 5, 25, 625, 390625, ...
+      x = 5
+      for _ in range(7):
+          print("squaring:", str(x).zfill(N))
+          x = x * x % M
+
+      # A 10-adic number is a pair (2-adic part, 5-adic part):
+      for name, val in [("1/3", pow(3, -1, M)), ("-1", M - 1), ("e", e), ("f", f)]:
+          print(f"{name:>4}: mod 2^8 = {val % 2**8:3}   mod 5^4 = {val % 5**4:3}")
+    </script>
+  </div>
 </div>
 
 <!-- ============================================================ -->
@@ -345,22 +411,32 @@ the repeating block 142857 from the ordinary decimal $\frac17 = 0.142857\ldots$,
 <div class="box thm" data-title="(Ostrowski, 1916)">
   <p>Every non-trivial absolute value on $\mathbb{Q}$ is equivalent either to the ordinary $|x|$ or to $|x|_p$ for exactly one prime $p$.</p>
 </div>
-<p>So the completions of $\mathbb{Q}$ are $\mathbb{R}$ and the fields $\mathbb{Q}_2, \mathbb{Q}_3, \mathbb{Q}_5, \ldots$, one for each prime, and nothing else.
-Number theorists often study an equation in all of them at once: a solution in $\mathbb{Q}$ gives a solution in $\mathbb{R}$ and in every $\mathbb{Q}_p$, so the
-lack of a $p$-adic solution proves there is no rational one. And some things that fail in $\mathbb{R}$ work $p$-adically:</p>
+<p>So the completions of $\mathbb{Q}$ are $\mathbb{R}$ and the fields $\mathbb{Q}_2, \mathbb{Q}_3, \mathbb{Q}_5, \ldots$, one for each prime, and nothing else. Number theorists often
+study an equation in all of them at once. A rational solution would also be a solution in $\mathbb{R}$ and in every $\mathbb{Q}_p$, so a missing $p$-adic solution proves there is no
+rational one. And some things that fail in $\mathbb{R}$ work $p$-adically.</p>
 
-<div class="problem" id="p-sqrt-minus-one" data-level="2">
-  <p>$-1$ has no square root in $\mathbb{R}$, but it does in $\mathbb{Z}_5$. Since $2^2 = 4 \equiv -1 \pmod 5$, a square root starts with last digit 2.
-  Find the last <strong>three</strong> base-5 digits of a 5-adic square root of $-1$, by improving the solution one digit at a time.</p>
-  <div class="hint"><p>Look for $x = 2 + 5t$ with $x^2 \equiv -1 \pmod{25}$. Expand $(2 + 5t)^2$ and keep only what matters modulo 25.</p></div>
-  <div class="hint"><p>You should find $x = 7$ ($7^2 = 49 = 50 - 1$). Next look for $x = 7 + 25t$ with $x^2 \equiv -1 \pmod{125}$.</p></div>
-  <div class="solution">
-    <p><em>Mod 25:</em> $(2 + 5t)^2 = 4 + 20t + 25t^2 \equiv 4 + 20t$. We need $4 + 20t \equiv 24$, so $20t \equiv 20 \pmod{25}$, i.e. $4t \equiv 4 \pmod 5$, so $t = 1$ and $x = 7$.</p>
-    <p><em>Mod 125:</em> $(7 + 25t)^2 = 49 + 350t + 625t^2 \equiv 49 + 100t$ (since $350 = 2\cdot125 + 100$). We need $49 + 100t \equiv 124$, so $100t \equiv 75 \pmod{125}$,
-    i.e. $4t \equiv 3 \pmod 5$, so $t = 2$ and $x = 57$. Check: $57^2 = 3249 = 26\cdot125 - 1$ ✓.</p>
-    <p>In base 5, $57 = 2\cdot25 + 1\cdot5 + 2 = 212_5$. Continuing forever gives $\sqrt{-1} = \ldots431212_5 \in \mathbb{Z}_5$. This digit-by-digit lifting is
-    <strong>Hensel’s lemma</strong>, the next lesson: Newton’s method, run from the right.</p>
+<p>For example, $2$ has a square root in $\mathbb{Z}_7$. Start from the last digit: $3^2 = 9 \equiv 2 \pmod 7$. Then improve one digit at a time: look for $x = 3 + 7t$ with
+$x^2 \equiv 2 \pmod{49}$, and so on. Each step is a linear equation for the new digit, solvable because $2x \not\equiv 0 \pmod 7$. This digit-by-digit lifting is
+<strong>Hensel’s lemma</strong> (the next lesson): Newton’s method, run from the right.</p>
+
+<figure class="fig">
+  <div class="fig-controls">
+    <label>solve <select id="hs-eq">
+      <option value="2,7,3" selected>x² = 2 in ℤ₇ (start 3)</option>
+      <option value="2,7,4">x² = 2 in ℤ₇ (start 4)</option>
+      <option value="-1,13,5">x² = −1 in ℤ₁₃ (start 5)</option>
+      <option value="11,5,1">x² = 11 in ℤ₅ (start 1)</option>
+    </select></label>
+    <label>digits <input type="range" id="hs-k" min="1" max="8" value="5"></label><output for="hs-k"></output>
   </div>
+  <table class="calc" id="hs-table"></table>
+  <figcaption>Hensel lifting: each row adds one digit to a square root, keeping all earlier digits. Two starting digits give the two square roots $x$ and $-x$.</figcaption>
+</figure>
+
+<div class="box history" data-title="(Ostrowski, Hasse, and the local–global idea)">
+  <p>Alexander Ostrowski proved his theorem in 1916, a few years after József Kürschák (1913) had defined absolute values on general fields. In the 1920s Helmut Hasse
+  turned the $p$-adics into a tool: for quadratic equations, his <em>local–global principle</em> says that a rational solution exists exactly when solutions exist in $\mathbb{R}$
+  and in every $\mathbb{Q}_p$. For higher-degree equations this can fail, and understanding exactly how it fails is still active research.</p>
 </div>
 
 <details class="box deep">
@@ -374,14 +450,29 @@ lack of a $p$-adic solution proves there is no rational one. And some things tha
   $\mathbb{Z}_p$ that interpolates these values. The number −1/12 has a p-adic life too.</p>
 </details>
 
+<div class="tryit">
+  <div class="problem" id="p-sqrt-minus-one" data-level="2">
+    <p>$-1$ has no square root in $\mathbb{R}$, but it does in $\mathbb{Z}_5$. Since $2^2 = 4 \equiv -1 \pmod 5$, a square root starts with last digit 2.
+    Find the last <strong>three</strong> base-5 digits of a 5-adic square root of $-1$ by hand, improving the solution one digit at a time as in the figure.</p>
+    <div class="hint"><p>Look for $x = 2 + 5t$ with $x^2 \equiv -1 \pmod{25}$. Expand $(2 + 5t)^2$ and keep only what matters modulo 25.</p></div>
+    <div class="hint"><p>You should find $x = 7$ ($7^2 = 49 = 50 - 1$). Next look for $x = 7 + 25t$ with $x^2 \equiv -1 \pmod{125}$.</p></div>
+    <div class="solution">
+      <p><em>Mod 25:</em> $(2 + 5t)^2 = 4 + 20t + 25t^2 \equiv 4 + 20t$. We need $4 + 20t \equiv 24$, so $20t \equiv 20 \pmod{25}$, i.e. $4t \equiv 4 \pmod 5$, so $t = 1$ and $x = 7$.</p>
+      <p><em>Mod 125:</em> $(7 + 25t)^2 = 49 + 350t + 625t^2 \equiv 49 + 100t$ (since $350 = 2\cdot125 + 100$). We need $49 + 100t \equiv 124$, so $100t \equiv 75 \pmod{125}$,
+      i.e. $4t \equiv 3 \pmod 5$, so $t = 2$ and $x = 57$. Check: $57^2 = 3249 = 26\cdot125 - 1$ ✓.</p>
+      <p>In base 5, $57 = 2\cdot25 + 1\cdot5 + 2 = 212_5$. Continuing forever gives $\sqrt{-1} = \ldots431212_5 \in \mathbb{Z}_5$.</p>
+    </div>
+  </div>
+</div>
+
 <!-- ============================================================ -->
 <h2 id="summary">Summary</h2>
 <ul>
-  <li>For each prime $p$, $|x|_p = p^{-v_p(x)}$ measures size by divisibility. It is multiplicative and ultrametric: $|x+y|_p \le \max(|x|_p, |y|_p)$.</li>
-  <li>Completing $\mathbb{Q}$ with $|\cdot|_p$ gives $\mathbb{Q}_p$. The $p$-adic integers $\mathbb{Z}_p$ are the left-infinite base-$p$ strings; every fraction with denominator prime to $p$ is one.</li>
-  <li><strong>The base only chooses coordinates.</strong> Bases 2, 4, 8, 16 and −2 all describe $\mathbb{Z}_2$; negabinary writes every integer without a sign.</li>
-  <li><strong>The primes of the base decide the system.</strong> Base 10 gives $\mathbb{Z}_{10} \cong \mathbb{Z}_2\times\mathbb{Z}_5$, with zero divisors such as $e = \ldots8212890625$ and $f = \ldots1787109376$; that is why the theory uses a prime $p$.</li>
-  <li>Ostrowski: $\mathbb{R}$ and the $\mathbb{Q}_p$ are the only completions of $\mathbb{Q}$.</li>
+  <li>For each prime $p$, $|x|_p = p^{-v_p(x)}$ measures size by divisibility. It is multiplicative and ultrametric; in the tree picture, close means “same last digits”.</li>
+  <li>Completing $\mathbb{Q}$ with $|\cdot|_p$ gives $\mathbb{Q}_p$. The $p$-adic integers are the left-infinite base-$p$ strings; long division from the right computes them for fractions.</li>
+  <li><strong>The base only chooses coordinates.</strong> Bases 2, 4, 8, 16 and −2 all describe $\mathbb{Z}_2$ (regrouping bits); negabinary writes every integer without a sign.</li>
+  <li><strong>The primes of the base decide the system.</strong> Base 10 gives $\mathbb{Z}_2\times\mathbb{Z}_5$, with zero divisors such as $e = \ldots8212890625$ and $f = \ldots1787109376$; that is why the theory uses a prime $p$.</li>
+  <li>Ostrowski: $\mathbb{R}$ and the $\mathbb{Q}_p$ are the only completions of $\mathbb{Q}$. Equations can be solved digit by digit in $\mathbb{Z}_p$ (Hensel).</li>
 </ul>
 
 <section class="reading">
@@ -402,56 +493,152 @@ lack of a $p$-adic solution proves there is no rational one. And some things tha
 </article>
 
 <script>
-/* ---------- p-adic tree ---------- */
 (function () {
-  const selP = document.getElementById('tree-p'), inX = document.getElementById('tree-x'), inY = document.getElementById('tree-y');
-  const ro = document.getElementById('tree-readout');
-  const DEPTH = { 2: 6, 3: 4, 5: 3 };
   const mod = (a, m) => ((a % m) + m) % m;
-  const digitsOf = (x, p, D) => { const ds = []; let v = mod(x, p ** D); for (let k = 0; k < D; k++) { ds.push(v % p); v = Math.floor(v / p); } return ds; };
-  // node position: prefix of digits (last digit first) read as a base-p fraction, centred in its slot
-  const xpos = (ds, d, p) => { let s = 0; for (let k = 0; k < d; k++) s += ds[k] * Math.pow(p, -(k + 1)); return s + 0.5 * Math.pow(p, -d); };
-  let state = null;
-  const plot = new MN.Plot(document.getElementById('tree-canvas'), {
-    x: [-0.02, 1.02], y: [-0.6, 0.4], grid: false, axes: false,
-    draw(g) {
-      if (!state) return;
-      const { p, D, dx, dy, split } = state;
-      // the full tree, faint: an edge from each node to each of its p children
-      const walk = (prefix, d) => {
-        if (d === D) return;
-        for (let c = 0; c < p; c++) {
-          const ch = prefix.concat([c]);
-          g.path([[xpos(prefix, d, p), -d], [xpos(ch, d + 1, p), -(d + 1)]], { color: 'axis', width: 1, alpha: 0.5 });
-          walk(ch, d + 1);
-        }
-      };
-      walk([], 0);
-      const path = (ds, color, from, to, w) => {
-        for (let d = from; d < to; d++) g.path([[xpos(ds, d, p), -d], [xpos(ds, d + 1, p), -(d + 1)]], { color, width: w });
-      };
-      path(dx, 'green', 0, split, 4);
-      path(dx, 'blue', split, D, 3);
-      path(dy, 'accent', split, D, 3);
-      g.points([[xpos(dx, D, p), -D]], { color: 'blue', r: 5 });
-      g.points([[xpos(dy, D, p), -D]], { color: 'accent', r: 5 });
-      for (let d = 0; d < D; d++) g.text(-0.01, -d - 0.5, `digit ${d}`, { color: 'muted', size: 11, align: 'left' });
-    },
-  });
-  function update() {
-    const p = +selP.value, D = DEPTH[p];
-    const x = Math.round(+inX.value || 0), y = Math.round(+inY.value || 0);
-    const dx = digitsOf(x, p, D), dy = digitsOf(y, p, D);
-    let split = 0; while (split < D && dx[split] === dy[split]) split++;
-    let v = 0, diff = Math.abs(x - y); if (diff) { while (diff % p === 0) { diff /= p; v++; } }
-    state = { p, D, dx, dy, split };
-    plot.setView([-0.02, 1.02], [-D - 0.4, 0.4]);
-    const str = ds => '…' + ds.slice().reverse().join('');
-    ro.textContent = x === y ? 'x = y: distance 0.'
-      : `x = ${str(dx)}, y = ${str(dy)} (last ${D} digits, base ${p}).  They share the last ${v} digit${v === 1 ? '' : 's'}, so |x − y|_${p} = ${p}^−${v} = ${(+Math.pow(p, -v).toPrecision(4))}.`;
-  }
-  [selP, inX, inY].forEach(el => el.addEventListener('input', update));
-  update();
+  const DIG = '0123456789ABCDEF';
+
+  /* ---------- p-adic tree ---------- */
+  (function () {
+    const selP = document.getElementById('tree-p'), inX = document.getElementById('tree-x'), inY = document.getElementById('tree-y');
+    const ro = document.getElementById('tree-readout');
+    const DEPTH = { 2: 6, 3: 4, 5: 3 };
+    const digitsOf = (x, p, D) => { const ds = []; let v = mod(x, p ** D); for (let k = 0; k < D; k++) { ds.push(v % p); v = Math.floor(v / p); } return ds; };
+    const xpos = (ds, d, p) => { let s = 0; for (let k = 0; k < d; k++) s += ds[k] * Math.pow(p, -(k + 1)); return s + 0.5 * Math.pow(p, -d); };
+    let state = null;
+    const plot = new MN.Plot(document.getElementById('tree-canvas'), {
+      x: [-0.02, 1.02], y: [-0.6, 0.4], grid: false, axes: false,
+      draw(g) {
+        if (!state) return;
+        const { p, D, dx, dy, split } = state;
+        const walk = (prefix, d) => {
+          if (d === D) return;
+          for (let c = 0; c < p; c++) {
+            const ch = prefix.concat([c]);
+            g.path([[xpos(prefix, d, p), -d], [xpos(ch, d + 1, p), -(d + 1)]], { color: 'axis', width: 1, alpha: 0.5 });
+            walk(ch, d + 1);
+          }
+        };
+        walk([], 0);
+        const path = (ds, color, from, to, w) => { for (let d = from; d < to; d++) g.path([[xpos(ds, d, p), -d], [xpos(ds, d + 1, p), -(d + 1)]], { color, width: w }); };
+        path(dx, 'green', 0, split, 4);
+        path(dx, 'blue', split, D, 3);
+        path(dy, 'accent', split, D, 3);
+        g.points([[xpos(dx, D, p), -D]], { color: 'blue', r: 5 });
+        g.points([[xpos(dy, D, p), -D]], { color: 'accent', r: 5 });
+        for (let d = 0; d < D; d++) g.text(-0.01, -d - 0.5, `digit ${d}`, { color: 'muted', size: 11, align: 'left' });
+      },
+    });
+    function update() {
+      const p = +selP.value, D = DEPTH[p];
+      const x = Math.round(+inX.value || 0), y = Math.round(+inY.value || 0);
+      const dx = digitsOf(x, p, D), dy = digitsOf(y, p, D);
+      let split = 0; while (split < D && dx[split] === dy[split]) split++;
+      let v = 0, diff = Math.abs(x - y); if (diff) { while (diff % p === 0) { diff /= p; v++; } }
+      state = { p, D, dx, dy, split };
+      plot.setView([-0.02, 1.02], [-D - 0.4, 0.4]);
+      const str = ds => '…' + ds.slice().reverse().join('');
+      ro.textContent = x === y ? 'x = y: distance 0.'
+        : `x = ${str(dx)}, y = ${str(dy)} (last ${D} digits, base ${p}). They share the last ${v} digit${v === 1 ? '' : 's'}, so |x − y|_${p} = ${p}^−${v} = ${(+Math.pow(p, -v).toPrecision(4))}.`;
+    }
+    [selP, inX, inY].forEach(el => el.addEventListener('input', update));
+    update();
+  })();
+
+  /* ---------- long division from the right ---------- */
+  (function () {
+    const aIn = document.getElementById('ld-a'), qIn = document.getElementById('ld-q'), bIn = document.getElementById('ld-b');
+    const tbl = document.getElementById('ld-table'), ro = document.getElementById('ld-readout');
+    const gcd = (x, y) => { x = Math.abs(x); y = Math.abs(y); while (y) [x, y] = [y, x % y]; return x; };
+    const inv = (a, m) => { for (let x = 1; x < m; x++) if (mod(a * x, m) === 1) return x; return null; };
+    function update() {
+      let a = Math.round(+aIn.value || 0); const q = Math.max(1, Math.round(+qIn.value || 1)), b = +bIn.value;
+      if (gcd(q, b) !== 1) { tbl.innerHTML = ''; ro.textContent = `q = ${q} shares a factor with the base ${b}: then a/q is not a ${b}-adic integer (it needs digits after the point).`; return; }
+      const qi = inv(q, b), rows = ['<tr><td>step</td><td>fraction a/q</td><td>digit d: q·d ≡ a (mod ' + b + ')</td><td>next a = (a − d·q)/' + b + '</td></tr>'];
+      const seen = new Map(), digits = []; let loopAt = -1;
+      for (let k = 0; k < 12; k++) {
+        if (seen.has(a) && loopAt < 0) loopAt = seen.get(a);
+        seen.set(a, k);
+        const d = mod(a * qi, b), na = (a - d * q) / b;
+        digits.push(d);
+        rows.push(`<tr><td>${k}</td><td>${a}/${q}</td><td>${q}·${d} = ${q * d} ≡ ${mod(a, b)}  →  d = ${DIG[d]}</td><td>${na}</td></tr>`);
+        a = na;
+      }
+      tbl.innerHTML = rows.join('');
+      ro.textContent = `${aIn.value}/${q} = …${digits.slice().reverse().map(d => DIG[d]).join('')} in base ${b}` + (loopAt >= 0 ? `   (the numerator repeats from step ${loopAt}, so the digits repeat)` : '');
+    }
+    [aIn, qIn, bIn].forEach(el => el.addEventListener('input', update));
+    update();
+  })();
+
+  /* ---------- grouping bits ---------- */
+  (function () {
+    const xs = document.getElementById('gr-x'), ks = document.getElementById('gr-k'), out = document.getElementById('gr-out'), ro = document.getElementById('gr-readout');
+    const W = 24, M = 1n << 24n, bm = x => ((x % M) + M) % M;
+    const inv = a => { let x = a; for (let i = 0; i < 5; i++) x = bm(x * (2n - a * x)); return x; };
+    const COLORS = ['var(--blue)', 'var(--accent)'];
+    function update() {
+      const [a, q] = xs.value.split(',').map(BigInt), k = +ks.value;
+      const v = bm(a * inv(q)), bits = v.toString(2).padStart(W, '0');
+      let html = '<div>…', digs = '';
+      const groups = [];
+      for (let end = W; end > 0; end -= k) groups.unshift(bits.slice(Math.max(0, end - k), end));
+      groups.forEach((gr, i) => { const c = COLORS[(groups.length - 1 - i) % 2]; html += `<span style="color:${c}; margin:0 3px">${gr}</span>`; });
+      html += '</div><div>…';
+      groups.forEach((gr, i) => { const c = COLORS[(groups.length - 1 - i) % 2]; const d = DIG[parseInt(gr, 2)]; digs += d;
+        html += `<span style="color:${c}; display:inline-block; text-align:center; width:${gr.length}ch; margin:0 3px">${gr.length === k ? d : ''}</span>`; });
+      html += '</div>';
+      out.innerHTML = html;
+      const name = xs.options[xs.selectedIndex].text, base = 2 ** k;
+      ro.textContent = `${name} = …${bits} in binary = …${digs.slice(groups[0].length === k ? 0 : 1)} in base ${base}. Same number, digits grouped ${k} at a time.`;
+    }
+    xs.addEventListener('change', update); ks.addEventListener('change', update); update();
+  })();
+
+  /* ---------- squaring 5 in the 10-adics ---------- */
+  (function () {
+    const out = document.getElementById('sq-out'), ro = document.getElementById('sq-readout');
+    const N = 20, M = 10n ** 20n;
+    // e = (1 in Z2, 0 in Z5) by the Chinese remainder theorem: e = 5^N · (5^N)⁻¹ mod 2^N
+    const T = 1n << 20n, F5 = 5n ** 20n, f5 = F5 % T;
+    let iv = f5; for (let i = 0; i < 6; i++) iv = ((iv * (2n - f5 * iv)) % T + T) % T;   // Newton: inverse mod 2^20
+    const e = F5 * iv % M;
+    MN.slider('#sq-n', n => {
+      out.textContent = '';
+      let x = 5n, last = 0;
+      for (let i = 0; i <= n; i++) {
+        const s = x.toString().padStart(N, '0'), es = e.toString().padStart(N, '0');
+        let good = 0; while (good < N && s[N - 1 - good] === es[N - 1 - good]) good++;
+        out.append(`5^${String(2 ** i).padEnd(6)} …`);
+        const a = document.createElement('span'); a.textContent = s.slice(0, N - good);
+        const b = document.createElement('span'); b.className = 'ok'; b.textContent = s.slice(N - good);
+        out.append(a, b, `   ${good} digits\n`);
+        last = good; x = x * x % M;
+      }
+      const f = (1n - e + M) % M;
+      ro.textContent = `e = …${e.toString().padStart(N, '0')} and f = 1 − e = …${f.toString().padStart(N, '0')}. Both square to themselves, and e·f ≡ ${(e * f) % M} (mod 10²⁰).`;
+    });
+  })();
+
+  /* ---------- Hensel lifting ---------- */
+  (function () {
+    const sel = document.getElementById('hs-eq'), tbl = document.getElementById('hs-table');
+    let K = 5;
+    function update() {
+      const [a, p, x0] = sel.value.split(',').map(Number);
+      const rows = [`<tr><td>digits</td><td>x mod ${p}ᵏ</td><td>x in base ${p}</td><td>check: x² − (${a}) mod ${p}ᵏ</td></tr>`];
+      const A = BigInt(a), P = BigInt(p), bmod = (u, m) => ((u % m) + m) % m;
+      let x = BigInt(x0);
+      for (let k = 1; k <= K; k++) {
+        const m = P ** BigInt(k);
+        if (k > 1) { for (let t = 0n; t < P; t++) { const c = x + t * P ** BigInt(k - 1); if (bmod(c * c - A, m) === 0n) { x = c; break; } } }
+        let s = '', v = x; for (let i = 0; i < k; i++) { s = DIG[Number(v % P)] + s; v /= P; }
+        rows.push(`<tr><td>${k}</td><td>${x}</td><td>…${s}</td><td>${bmod(x * x - A, m)} ✓</td></tr>`);
+      }
+      tbl.innerHTML = rows.join('');
+    }
+    MN.slider('#hs-k', v => { K = v; update(); });
+    sel.addEventListener('change', update);
+  })();
 })();
 </script>
 </body>

@@ -106,6 +106,10 @@
 
   // ------------------------------------------------------------------ progress store
   const STORE_KEY = 'mn.progress.v1';
+  const MIGRATIONS = [
+    { name: '2026-12-14 2-adic split', from: 'sums-and-induction', to: 'two-adic-numbers',
+      ids: ['q-2adic-abs', 'q-2adic-third', 'q-byte-inverse', 'q-newton-steps', 'pr-2adic-naturals', 'lab-2adic-inverse', 'p-2adic-seven'] },
+  ];
   const RANK = { attempted: 1, revealed: 2, review: 3, solved: 4 };
   const Store = {
     d: null,
@@ -113,10 +117,29 @@
       if (!this.d) {
         try { this.d = JSON.parse(ls.get(STORE_KEY)) || {}; } catch { this.d = {}; }
         this.d.ex = this.d.ex || {}; this.d.lessons = this.d.lessons || {};
+        this.migrate();
       }
       return this.d;
     },
     save() { ls.set(STORE_KEY, JSON.stringify(this.d)); emit('progress'); },
+    /* Exercises that moved to another lesson keep their progress and saved code (ids never change). */
+    migrate() {
+      const done = this.d.migrated = this.d.migrated || [];
+      let changed = false;
+      for (const m of MIGRATIONS) {
+        if (done.includes(m.name)) continue;
+        for (const id of m.ids) {
+          const a = m.from + '#' + id, b = m.to + '#' + id;
+          if (this.d.ex[a] && !this.d.ex[b]) this.d.ex[b] = this.d.ex[a];
+          delete this.d.ex[a];
+          const code = ls.get('mn.code.' + a);
+          if (code != null && ls.get('mn.code.' + b) == null) ls.set('mn.code.' + b, code);
+          if (code != null) try { localStorage.removeItem('mn.code.' + a); } catch {}
+        }
+        done.push(m.name); changed = true;
+      }
+      if (changed) ls.set(STORE_KEY, JSON.stringify(this.d));
+    },
     ex(lesson, id) { return this.load().ex[lesson + '#' + id] || {}; },
     /* status changes: automatic ones never downgrade; explicit ones (self-assessment) always apply */
     setEx(lesson, id, patch, explicit) {

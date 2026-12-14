@@ -76,7 +76,7 @@ $$a + b \equiv a' + b' \qquad\text{and}\qquad a\cdot b \equiv a' \cdot b' \pmod 
 
 <div class="box eng" data-title="(mod in code)">
   <p>Fixed-width integers <em>are</em> modular arithmetic: <code>uint32</code> addition and multiplication are exact modulo $2^{32}$, and two’s complement is just a
-  choice of which number to show on each spoke ($-1$ is shown as $2^{32} - 1$; see the <a href="../discrete/sums-and-induction.html#two-adic">2-adic interlude</a>).
+  choice of which number to show on each spoke ($-1$ is shown as $2^{32} - 1$; see the <a href="two-adic-numbers.html">2-adic lesson</a>).
   Overflow is not a bug in the arithmetic, only in the expectation that it is arithmetic in $\mathbb{Z}$.</p>
   <p>Careful with negative numbers: in C, Java and JavaScript, <code>-7 % 3</code> is <code>-1</code> (the sign follows the dividend). Python picks the
   representative in $\{0, 1, 2\}$. Hash tables, ring buffers and <code>angle % 360</code> all bite on this.</p>

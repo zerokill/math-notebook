@@ -14,29 +14,35 @@
 <body data-lesson="sums-and-induction">
 <article class="lesson">
 
-<p>The whole −1/12 story is about sums, so this lesson starts with finite ones. You will relearn the
-tools that never go out of date: pairing terms, sigma notation, the geometric series, telescoping,
-proof by induction, and, most useful of all, how to <em>discover</em> a formula rather than just verify one.</p>
+<p>The whole −1/12 story is about sums, so it starts with finite ones. This lesson collects the tools that never go out of date:</p>
+<ul>
+  <li><strong>pairing terms</strong> (Gauss’s trick) and <strong>sigma notation</strong>, the for-loop of mathematics;</li>
+  <li>the <strong>geometric sum</strong>, the most important sum in this course;</li>
+  <li><strong>proof by induction</strong>, to prove a formula for every $n$ at once;</li>
+  <li><strong>telescoping</strong>, where almost everything cancels;</li>
+  <li>and, most useful of all, how to <em>discover</em> a formula with <strong>finite differences</strong>, rather than just verify one.</li>
+</ul>
 
 <!-- ============================================================ -->
 <h2 id="gauss">Gauss’s trick</h2>
 
-<p>The story goes that the young Gauss was told to add up the numbers 1 to 100 and handed in the answer
-within seconds. Write the sum twice, once forwards and once backwards:</p>
+<p>How much is $1 + 2 + 3 + \cdots + 100$? Adding term by term takes 99 additions. The trick: write the sum twice, once forwards and once backwards,
+and add the two rows column by column.</p>
 $$
 \begin{aligned}
 S &= 1 + 2 + 3 + \cdots + 100\\
-S &= 100 + 99 + 98 + \cdots + 1
+S &= 100 + 99 + 98 + \cdots + 1\\
+2S &= 101 + 101 + 101 + \cdots + 101
 \end{aligned}
 $$
-<p>Each column adds up to $101$, and there are $100$ columns, so $2S = 100\cdot 101$ and $S = 5050$.
-The same argument works for any $n$:</p>
+<p>Every column adds up to $101$, and there are $100$ columns. So $2S = 100\cdot 101$ and $S = 5050$. Nothing in this argument depends on the number 100:</p>
 
 <div class="box thm" data-title="(triangular numbers)">
   $$T_n = 1 + 2 + \cdots + n = \frac{n(n+1)}{2}.$$
 </div>
 
-<p>The picture explains <em>why</em>: two staircases of height $n$ fit together into an $n\times(n+1)$ rectangle.</p>
+<p>The figure shows the same argument as a picture. The sum $1 + 2 + \cdots + n$ is a staircase of cells. A second copy, turned upside down, fits exactly on top,
+and together they fill an $n \times (n+1)$ rectangle. Half of that rectangle is the sum. (That is also why these are called <em>triangular</em> numbers.)</p>
 
 <figure class="fig">
   <div class="fig-controls">
@@ -47,101 +53,135 @@ The same argument works for any $n$:</p>
   <figcaption>Blue: $1 + 2 + \cdots + n$. Orange: the same staircase rotated by 180°. Together they fill a rectangle with $n(n+1)$ cells.</figcaption>
 </figure>
 
-<div class="quiz" id="q-gauss-100" data-answer="5050">
-  <p>What is $1 + 2 + 3 + \cdots + 100$? (You may type an expression such as <code>100*101/2</code>.)</p>
+<p>The trick works for any sum whose terms go up in equal steps (an <strong>arithmetic</strong> sum): pairing the first term with the last, the second with the second-to-last,
+and so on, gives equal pairs. So the sum is (number of terms) × (first + last) / 2.</p>
+
+<div class="box history" data-title="(Gauss in the classroom, around 1786)">
+  <p>The story goes that the 9-year-old Carl Friedrich Gauss was told to add up the numbers 1 to 100, to keep the class busy, and put his slate on the teacher’s desk
+  almost at once with the single number 5050. The story first appears in a biography from 1856, and it grew with every retelling: the historian Brian Hayes collected over
+  a hundred versions, with ever more dramatic details. The trick itself is much older: Alcuin of York used it around 800, in a puzzle about pigeons on the 100 rungs of a ladder, pairing rung 1 with rung 99, rung 2 with rung 98, and so on.</p>
 </div>
 
-<div class="quiz" id="q-gauss-1000-odd" data-answer="250000">
-  <p>What is the sum of the odd numbers $1 + 3 + 5 + \cdots + 999$?</p>
-  <div class="hint"><p>Pair the first term with the last term. How many terms are there?</p></div>
-  <div class="explain"><p>There are $500$ terms and each pair sums to $1000$, so the total is $500\cdot1000/2 = 250\,000 = 500^2$. A square: you will prove why in Problem 1.</p></div>
+<div class="tryit">
+  <div class="quiz" id="q-gauss-100" data-answer="5050">
+    <p>What is $1 + 2 + 3 + \cdots + 100$? (You may type an expression such as <code>100*101/2</code>.)</p>
+  </div>
+
+  <div class="quiz" id="q-gauss-1000-odd" data-answer="250000">
+    <p>What is the sum of the odd numbers $1 + 3 + 5 + \cdots + 999$?</p>
+    <div class="hint"><p>Pair the first term with the last term. How many terms are there?</p></div>
+    <div class="explain"><p>There are $500$ terms and each pair sums to $1000$, so the total is $500\cdot1000/2 = 250\,000 = 500^2$. A square: you will prove why in the induction section.</p></div>
+  </div>
 </div>
 
 <!-- ============================================================ -->
 <h2 id="sigma">Sigma notation</h2>
 
-<p>$\sum$ is just a compact <em>for</em>-loop:</p>
-$$\sum_{k=1}^{n} a_k = a_1 + a_2 + \cdots + a_n .$$
-<p>The letter $k$ is a dummy variable (like a loop variable, it means nothing outside the sum).
-Three rules handle almost every manipulation:</p>
+<p>Writing “$1 + 2 + \cdots + n$” gets clumsy as soon as the terms are more complicated. Sigma notation is a compact <em>for</em>-loop:</p>
+$$\sum_{k=1}^{n} a_k \;=\; a_1 + a_2 + \cdots + a_n \qquad\longleftrightarrow\qquad \texttt{total = 0; for k in 1..n: total += a(k)}$$
+<p>Read it as: let $k$ run from the lower limit to the upper limit, compute the expression for each $k$, and add everything up. The letter $k$ is a
+<strong>dummy variable</strong>: like a loop variable, it means nothing outside the sum, and $\sum_{k=1}^n k^2$ and $\sum_{j=1}^n j^2$ are the same number.</p>
+
+<p>Almost every manipulation of sums uses one of three rules. The first two are obvious once written out; the third is where mistakes happen.</p>
 
 <div class="box def" data-title="(the three rules)">
   <ol>
-    <li><strong>Linearity:</strong> $\displaystyle\sum_k (c\,a_k + b_k) = c\sum_k a_k + \sum_k b_k$.</li>
-    <li><strong>Splitting:</strong> $\displaystyle\sum_{k=1}^{n} a_k = \sum_{k=1}^{m} a_k + \sum_{k=m+1}^{n} a_k$.</li>
-    <li><strong>Index shift:</strong> $\displaystyle\sum_{k=1}^{n} a_k = \sum_{j=0}^{n-1} a_{j+1}$ (substitute $k = j+1$ and adjust <em>both</em> limits).</li>
+    <li><strong>Linearity:</strong> $\displaystyle\sum_k (c\,a_k + b_k) = c\sum_k a_k + \sum_k b_k$. (Constants come out, and sums can be split term by term.)</li>
+    <li><strong>Splitting the range:</strong> $\displaystyle\sum_{k=1}^{n} a_k = \sum_{k=1}^{m} a_k + \sum_{k=m+1}^{n} a_k$.</li>
+    <li><strong>Index shift:</strong> $\displaystyle\sum_{k=1}^{n} a_k = \sum_{j=0}^{n-1} a_{j+1}$. Substitute $k = j + 1$, and change the summand <em>and both limits</em>.</li>
   </ol>
 </div>
 
-<div class="box example">
-  <p>The odd numbers again: $\displaystyle\sum_{k=1}^{n}(2k-1) = 2\sum_{k=1}^{n}k - \sum_{k=1}^{n}1 = 2\cdot\frac{n(n+1)}{2} - n = n^2.$</p>
-  <p>Note $\sum_{k=1}^{n} 1 = n$: a constant summed $n$ times. Forgetting this is the most common slip.</p>
+<p>The figure shows a sum both ways: as a list of terms, and as bars whose total height is the sum. Use the shift slider to rename the index. The bars do not move at all;
+only the labels under them change. That is all an index shift is.</p>
+
+<figure class="fig">
+  <div class="fig-controls">
+    <label>term <select id="sg-f">
+      <option value="k">k</option>
+      <option value="odd" selected>2k − 1</option>
+      <option value="sq">k²</option>
+      <option value="pow">2ᵏ</option>
+      <option value="tel">1/(k(k+1))</option>
+    </select></label>
+    <label>n <input type="range" id="sg-n" min="1" max="12" value="5"></label><output for="sg-n"></output>
+    <label>shift index by <input type="range" id="sg-s" min="-2" max="2" value="0"></label><output for="sg-s"></output>
+  </div>
+  <canvas id="sg-canvas" style="height:250px"></canvas>
+  <div class="readout" id="sg-readout"></div>
+  <figcaption>Each bar is one term $a_k$; the labels show the current index. Shifting the index renames the bars but does not change them, or their total.</figcaption>
+</figure>
+
+<div class="box example" data-title="(the odd numbers, by the rules)">
+  <p>$$\sum_{k=1}^{n}(2k-1) \;=\; 2\sum_{k=1}^{n}k \;-\; \sum_{k=1}^{n}1 \;=\; 2\cdot\frac{n(n+1)}{2} - n \;=\; n^2 + n - n \;=\; n^2.$$</p>
+  <p>The first step is linearity. Note $\sum_{k=1}^{n} 1 = n$: the constant $1$, added $n$ times. Forgetting this is the most common slip with sums.
+  Check with $n = 3$: $1 + 3 + 5 = 9 = 3^2$ ✓.</p>
 </div>
 
-<div class="quiz" id="q-sigma-linear" data-answer="120">
-  <p>Compute $\displaystyle\sum_{k=1}^{10} (2k+1)$ using linearity.</p>
-  <div class="explain"><p>$2\sum k + \sum 1 = 2\cdot 55 + 10 = 120$.</p></div>
+<div class="box history" data-title="(Euler’s Σ, 1755)">
+  <p>Leonhard Euler introduced the capital sigma, for “summa”, in his <em>Institutiones calculi differentialis</em> (1755). He wrote it without limits.
+  The style of writing limits below and above the sign comes from Joseph Fourier, who introduced it for integrals around 1820; it then spread to sums. Leibniz had earlier chosen the elongated S of $\int$ for the same word.</p>
 </div>
 
-<div class="quiz" id="q-sigma-shift">
-  <p>Which sum equals $\displaystyle\sum_{k=0}^{n-1} (k+1)$?</p>
-  <ol class="choices">
-    <li data-correct>$\displaystyle\sum_{k=1}^{n} k$</li>
-    <li data-why="This stops one term too early: it is missing the final term $n$.">$\displaystyle\sum_{k=1}^{n-1} k$</li>
-    <li data-why="Substituting $j = k+2$ would be needed for this one; it equals $2+3+\cdots+(n+1)$.">$\displaystyle\sum_{k=2}^{n+1} k$</li>
-    <li data-why="The limits were shifted but the summand was not: this is $2 + 3 + \cdots + (n+1)$.">$\displaystyle\sum_{k=1}^{n} (k+1)$</li>
-  </ol>
-  <div class="explain"><p>Put $j = k+1$: when $k$ runs from $0$ to $n-1$, $j$ runs from $1$ to $n$, and the summand $k+1$ becomes $j$.</p></div>
+<div class="tryit">
+  <div class="quiz" id="q-sigma-linear" data-answer="120">
+    <p>Compute $\displaystyle\sum_{k=1}^{10} (2k+1)$ using linearity.</p>
+    <div class="explain"><p>$2\sum k + \sum 1 = 2\cdot 55 + 10 = 120$.</p></div>
+  </div>
+
+  <div class="quiz" id="q-sigma-shift">
+    <p>Which sum equals $\displaystyle\sum_{k=0}^{n-1} (k+1)$?</p>
+    <ol class="choices">
+      <li data-correct>$\displaystyle\sum_{k=1}^{n} k$</li>
+      <li data-why="This stops one term too early: it is missing the final term $n$.">$\displaystyle\sum_{k=1}^{n-1} k$</li>
+      <li data-why="Substituting $j = k+2$ would be needed for this one; it equals $2+3+\cdots+(n+1)$.">$\displaystyle\sum_{k=2}^{n+1} k$</li>
+      <li data-why="The limits were shifted but the summand was not: this is $2 + 3 + \cdots + (n+1)$.">$\displaystyle\sum_{k=1}^{n} (k+1)$</li>
+    </ol>
+    <div class="explain"><p>Put $j = k+1$: when $k$ runs from $0$ to $n-1$, $j$ runs from $1$ to $n$, and the summand $k+1$ becomes $j$.</p></div>
+  </div>
 </div>
 
 <!-- ============================================================ -->
 <h2 id="geometric">The geometric sum</h2>
 
-<p>The single most important sum in this course. Let $S = 1 + r + r^2 + \cdots + r^{n-1}$. Multiply by $r$ and subtract:
-almost everything cancels.</p>
+<p>In a <strong>geometric</strong> sum, each term is the previous one times a fixed ratio $r$: $1 + r + r^2 + \cdots + r^{n-1}$.
+Compound interest, the impulse response of a first-order filter, a bouncing ball and the binary number <code>1111</code> are all geometric sums.</p>
+
+<p>The trick this time: multiply the sum by $r$. That shifts every term one place to the right, so subtracting the two rows cancels everything except the two ends.</p>
 $$
 \begin{aligned}
 S &= 1 + r + r^2 + \cdots + r^{n-1}\\
 rS &= \phantom{1 + {}} r + r^2 + \cdots + r^{n-1} + r^n\\
-S - rS &= 1 - r^n
+S - rS &= 1 \phantom{{}+ r + r^2 + \cdots + r^{n-1}} - r^n
 \end{aligned}
 $$
+<p>So $(1 - r)S = 1 - r^n$, and dividing by $1 - r$ (allowed when $r \ne 1$):</p>
 
 <div class="box thm" data-title="(geometric sum)">
   <p>For $r \ne 1$: $$\sum_{k=0}^{n-1} r^k = \frac{1 - r^n}{1 - r}.$$
-  If $|r| &lt; 1$ then $r^n \to 0$, and the infinite series converges: $\displaystyle\sum_{k=0}^{\infty} r^k = \frac{1}{1-r}$.</p>
+  If $|r| &lt; 1$, then $r^n \to 0$ as $n$ grows, and the infinite series converges: $\displaystyle\sum_{k=0}^{\infty} r^k = \frac{1}{1-r}$.</p>
 </div>
 
-<div class="quiz" id="q-geo-formula" data-answer="(1-r^n)/(1-r)" data-vars="r,n">
-  <p>Without looking up: write $\displaystyle\sum_{k=0}^{n-1} r^k$ as a formula in $r$ and $n$.</p>
+<div class="box example">
+  <p>$r = 2$, $n = 10$: $1 + 2 + 4 + \cdots + 512 = \frac{1 - 2^{10}}{1 - 2} = 2^{10} - 1 = 1023$. In binary that is <code>1111111111</code>: ten ones, one less than <code>10000000000</code>.</p>
+  <p>$r = \frac12$: $1 + \frac12 + \frac14 + \cdots = \frac{1}{1 - 1/2} = 2$. Each term covers half of the distance still left to 2.</p>
 </div>
 
-<div class="quiz" id="q-geo-1023" data-answer="1023">
-  <p>What is $1 + 2 + 4 + \cdots + 512$?</p>
-  <div class="explain"><p>$\sum_{k=0}^{9}2^k = (1-2^{10})/(1-2) = 2^{10}-1 = 1023$. In binary: <code>1111111111</code>, ten ones.</p></div>
-</div>
+<p>The figure plots the partial sums $S_n = 1 + r + \cdots + r^{n-1}$ for $n = 1, \dots, 40$, together with the value $\frac{1}{1-r}$ that the formula predicts. Move $r$ around:</p>
+<ul>
+  <li>for $0 &lt; r &lt; 1$ the sums climb steadily towards the line;</li>
+  <li>for $-1 &lt; r &lt; 0$ the terms alternate in sign, so the sums zig-zag around the line, closing in on it;</li>
+  <li>for $|r| \ge 1$ they run away. Yet the formula $\frac{1}{1-r}$ still produces a perfectly good number.</li>
+</ul>
 
-<div class="predict" id="pr-geo-negative">
-  <p>Take $r = -0.9$. What do the partial sums $S_n = 1 + r + \cdots + r^{n-1}$ do as $n$ grows?</p>
-  <ol class="choices">
-    <li>They grow without bound.</li>
-    <li data-correct>They zig-zag above and below a limit, and settle on it.</li>
-    <li>They decrease steadily towards $0$.</li>
-    <li>They keep jumping between two values forever.</li>
-  </ol>
-  <div class="reveal">
-    <p>They settle on $1/(1-r) = 1/1.9 \approx 0.526$, overshooting on every step because the terms alternate in sign.
-    Now try the slider: watch what happens as $r$ crosses $1$ or $-1$.</p>
-    <figure class="fig">
-      <div class="fig-controls">
-        <label>r <input type="range" id="geo-r" min="-1.2" max="1.2" step="0.01" value="-0.9"></label><output for="geo-r"></output>
-        <span id="geo-readout"></span>
-      </div>
-      <canvas id="geo-canvas" style="height:300px"></canvas>
-      <figcaption>Dots: partial sums $S_1,\dots,S_{40}$. Dashed line: $1/(1-r)$. For $|r| \ge 1$ the dots run away, yet the formula still produces a number.</figcaption>
-    </figure>
+<figure class="fig">
+  <div class="fig-controls">
+    <label>r <input type="range" id="geo-r" min="-1.2" max="1.2" step="0.01" value="0.5"></label><output for="geo-r"></output>
+    <span id="geo-readout"></span>
   </div>
-</div>
+  <canvas id="geo-canvas" style="height:300px"></canvas>
+  <figcaption>Dots: partial sums $S_1,\dots,S_{40}$. Dashed line: $1/(1-r)$. For $|r| \ge 1$ the dots run away, but the formula still gives a number.</figcaption>
+</figure>
 
 <div class="box eng">
   <p>The first-order system $y[n] = a\,y[n-1] + x[n]$ has impulse response $a^n$. Its step response is the
@@ -150,227 +190,49 @@ $$
   $\sum a^k z^{-k} = \frac{1}{1-az^{-1}}$ for $|z| &gt; |a|$: the region of convergence.</p>
 </div>
 
-<div class="box warn" data-title="(or is it?)">
+<div class="box warn" data-title="(or is it nonsense?)">
   <p>Plug $r = 2$ into $\frac{1}{1-r}$ and you get $1 + 2 + 4 + 8 + \cdots = -1$. Nonsense: the left side is clearly infinite.
   But every engineer has seen this before. In an $N$-bit register, $1 + 2 + \cdots + 2^{N-1} = 2^N - 1$ is
-  <code>111…1</code>, which in two’s complement <em>is</em> $-1$. The formula “knows” something even outside
-  its domain. Coincidence? No: the next section shows that, measured with the right ruler, this sum really
-  <em>is</em> $-1$.</p>
+  <code>111…1</code>, which in two’s complement <em>is</em> $-1$. That is no coincidence: measured with a different ruler, this sum really
+  converges to $-1$. The lesson <a href="../number-theory/two-adic-numbers.html"><em>Two’s complement and the 2-adic numbers</em></a> (a detour on the −1/12 path) tells that story.</p>
 </div>
 
-<!-- ============================================================ -->
-<h2 id="two-adic">Interlude: when 1 + 2 + 4 + 8 + ⋯ really is −1</h2>
-
-<p>Start with the register, because it is exact. In $N$-bit arithmetic every result is taken modulo $2^N$.
-Run the geometric-sum trick there:</p>
-$$S_N = 1 + 2 + \cdots + 2^{N-1}, \qquad 2S_N - S_N = 2^N - 1 \equiv -1 \pmod{2^N}.$$
-<p>So $S_N \equiv -1$, and that holds for <em>every</em> word size at once:</p>
-<table class="plain">
-  <tr><th>bits $N$</th><th>$S_N$ in binary</th><th>unsigned</th><th>two’s complement</th></tr>
-  <tr><td>4</td><td><code>1111</code></td><td>15</td><td>−1</td></tr>
-  <tr><td>8</td><td><code>1111 1111</code></td><td>255</td><td>−1</td></tr>
-  <tr><td>16</td><td><code>1111 1111 1111 1111</code></td><td>65535</td><td>−1</td></tr>
-</table>
-<p>Adding a term never changes the bits that are already there: it only appends a new <code>1</code> on the left.
-The low bits <em>settle</em>, and the value they settle on is $-1$. To turn that into a genuine limit we need a
-notion of distance in which “agrees in many low bits” means “close”.</p>
-
-<h3>A different ruler</h3>
-
-<div class="box def" data-title="(2-adic absolute value)">
-  <p>Write a non-zero rational number as $x = 2^{v}\cdot\frac{a}{b}$ with $a, b$ odd. The exponent $v$ counts the factors of
-  $2$ in $x$. Define
-  $$|x|_2 = 2^{-v}, \qquad |0|_2 = 0.$$
-  A number is 2-adically <em>small</em> when it is divisible by a high power of $2$.</p>
+<div class="box history" data-title="(Archimedes, around 250 BC)">
+  <p>The oldest surviving infinite geometric series is in Archimedes’ <em>Quadrature of the Parabola</em>. To find the area under a parabolic arc he filled it with triangles:
+  one big one, then smaller ones in the gaps, each generation with a quarter of the area of the previous one. The total is
+  $1 + \frac14 + \frac1{16} + \cdots = \frac43$ times the first triangle. He avoided the word “infinite” with a careful argument that any other answer leads to a contradiction.</p>
 </div>
 
-<div class="box example">
-  <p>$|8|_2 = \tfrac18$, $\;|12|_2 = |4\cdot 3|_2 = \tfrac14$, $\;|7|_2 = 1$ (every odd number has size 1),
-  $\;|\tfrac12|_2 = 2$ (dividing by 2 makes a number <em>bigger</em>), $\;|1024|_2 = \tfrac{1}{1024}$.</p>
-  <p>Two integers are 2-adically close when their difference is divisible by a high power of 2, which is exactly when their
-  binary expansions agree in many low bits. Close means “same last digits” instead of “same first digits”.</p>
-</div>
-
-<div class="quiz" id="q-2adic-abs" data-answer="1/16">
-  <p>What is $|48|_2$?</p>
-  <div class="explain"><p>$48 = 16 \cdot 3 = 2^4\cdot 3$, so $|48|_2 = 2^{-4} = \tfrac{1}{16}$.</p></div>
-</div>
-
-<p>With this ruler the powers of two shrink: $|2^k|_2 = 2^{-k} \to 0$. Now the partial sums converge in the ordinary
-sense of the word, just with a different distance:</p>
-$$\big|S_N - (-1)\big|_2 = \big|2^N\big|_2 = 2^{-N} \longrightarrow 0 .$$
-
-<div class="box thm" data-title="(the 2-adic geometric series)">
-  <p>If $|r|_2 &lt; 1$, that is, if $r$ is an even integer (or any rational with more factors 2 on top than below), then
-  $\displaystyle\sum_{k=0}^{\infty} r^k = \frac{1}{1-r}$ in the 2-adic sense. In particular
-  $$1 + 2 + 4 + 8 + \cdots = -1, \qquad 1 + 4 + 16 + 64 + \cdots = -\tfrac13, \qquad 1 - 2 + 4 - 8 + \cdots = \tfrac13 .$$</p>
-</div>
-<p>The proof is the one from the previous section, word for word: $S_N = \frac{1-r^N}{1-r}$, and $r^N \to 0$ because
-$|r^N|_2 = |r|_2^N \to 0$. Only the meaning of “$\to 0$” changed.</p>
-
-<div class="box intuition">
-  <p>A two’s-complement register <em>is</em> a 2-adic number, cut off after $N$ digits. A 2-adic integer is a binary string
-  that is infinite to the <em>left</em>, like <code>…11111</code> or <code>…010101</code>, and arithmetic on it is ordinary
-  binary arithmetic with carries running off to the left forever. Hardware simply keeps the last $N$ digits. That is why
-  two’s complement works at all: it is the only way to represent $-1$ that is consistent for every word size.</p>
-  <p>It is the mirror image of $0.1111\ldots_2 = 1$: there the digits run off to the right and the ordinary distance
-  makes the tail negligible; here they run off to the left and the 2-adic distance does.</p>
-</div>
-
-<p>Watch the bits settle. Each row is a partial sum, shown as the lowest 24 bits of a two’s-complement register;
-green digits already agree with the limit.</p>
-
-<figure class="fig">
-  <div class="fig-controls">
-    <label>series <select id="bits-series">
-      <option value="pow2">1 + 2 + 4 + 8 + ⋯</option>
-      <option value="pow4">1 + 4 + 16 + 64 + ⋯</option>
-      <option value="alt">1 − 2 + 4 − 8 + ⋯</option>
-      <option value="nat">1 + 2 + 3 + 4 + ⋯</option>
-    </select></label>
-    <label>terms <input type="range" id="bits-n" min="1" max="24" value="10"></label><output for="bits-n"></output>
+<div class="tryit">
+  <div class="quiz" id="q-geo-formula" data-answer="(1-r^n)/(1-r)" data-vars="r,n">
+    <p>Without looking back: write $\displaystyle\sum_{k=0}^{n-1} r^k$ as a formula in $r$ and $n$.</p>
   </div>
-  <pre class="bits nomath" id="bits-out"></pre>
-  <div class="readout" id="bits-readout"></div>
-  <figcaption>Agreeing in the last $m$ bits means 2-adic distance at most $2^{-m}$. For a convergent series the green block grows
-  by about one digit per term. Try the last series.</figcaption>
-</figure>
 
-<div class="predict" id="pr-2adic-naturals">
-  <p>Does $1 + 2 + 3 + 4 + \cdots$ converge 2-adically? (Decide before you pick the last series in the figure.)</p>
-  <ol class="choices">
-    <li>Yes, to $-\tfrac{1}{12}$.</li>
-    <li>Yes, to $-1$.</li>
-    <li data-correct>No: its low bits never settle.</li>
-  </ol>
-  <div class="reveal">
-    <p>No. Every odd term has $|n|_2 = 1$, so the terms do not shrink and the partial sums keep jumping by a distance of $1$.
-    In fact, with the 2-adic ruler a series converges <em>exactly</em> when its terms tend to $0$ (see the deep dive below),
-    and here they don’t.</p>
-    <p>So the $-\tfrac1{12}$ needs a <em>different</em> idea: analytic continuation and smoothed sums, later in the path. What carries over is
-    the lesson: the formula can be more fundamental than the sum it came from, and different honest ways of extending
-    it agree with each other. Analytic continuation of $\frac{1}{1-r}$ to $r=2$ also gives $-1$, the same answer as the 2-adic limit.
-    That kind of agreement is why mathematicians take $-\tfrac1{12}$ seriously instead of dismissing it as a trick.</p>
+  <div class="quiz" id="q-geo-1023" data-answer="2047">
+    <p>What is $1 + 2 + 4 + \cdots + 1024$?</p>
+    <div class="explain"><p>$\sum_{k=0}^{10}2^k = 2^{11}-1 = 2047$: eleven terms, so eleven ones in binary.</p></div>
+  </div>
+
+  <div class="predict" id="pr-geo-negative">
+    <p>Take $r = -0.9$. What do the partial sums $S_n = 1 + r + \cdots + r^{n-1}$ do as $n$ grows? (Decide first, then set $r = -0.9$ in the figure.)</p>
+    <ol class="choices">
+      <li>They grow without bound.</li>
+      <li data-correct>They zig-zag above and below a limit, and settle on it.</li>
+      <li>They decrease steadily towards $0$.</li>
+      <li>They keep jumping between two values forever.</li>
+    </ol>
+    <div class="reveal">
+      <p>They settle on $1/(1-r) = 1/1.9 \approx 0.526$, overshooting on every step because the terms alternate in sign, and slowly, because $|r| = 0.9$ is close to 1.
+      Option D is what happens at exactly $r = -1$: $1, 0, 1, 0, \dots$</p>
+    </div>
   </div>
 </div>
-
-<h3>Fractions as infinite bit strings</h3>
-
-<p>Every fraction with an odd denominator is a 2-adic integer: an infinite-to-the-left bit string. Read the theorem backwards:
-$1 + 4 + 16 + \cdots$ is the bit string <code>…010101</code>, so $-\tfrac13 = $ <code>…010101</code>. Check it in 16 bits:
-<code>0x5555</code> $\times\, 3 =$ <code>0xFFFF</code> $= -1$. ✓</p>
-
-<div class="quiz" id="q-2adic-third" data-answer="1/3">
-  <p>The alternating series $1 - 2 + 4 - 8 + \cdots$ converges 2-adically. What is its sum?</p>
-  <div class="explain"><p>$\frac{1}{1-(-2)} = \frac13$. In bits: $\tfrac13 = $ <code>…10101011</code>, which is
-  <code>0xAB</code> in 8 bits and <code>0xAAAAAAAB</code> in 32 bits.</p></div>
-</div>
-
-<div class="quiz" id="q-byte-inverse" data-answer="171">
-  <p>In 8-bit unsigned arithmetic, which byte $x$ (give it in decimal) satisfies $3x = 1$, i.e. $3x \equiv 1 \pmod{256}$?</p>
-  <div class="hint"><p>It is the 8-bit truncation of the 2-adic number $\tfrac13$ from the previous question.</p></div>
-  <div class="explain"><p><code>0xAB</code> $= 171$, and $3\cdot 171 = 513 = 2\cdot 256 + 1$. ✓</p></div>
-</div>
-
-<div class="box eng" data-title="(division by multiplication)">
-  <p>Compilers use exactly this. When <code>x</code> is known to be a multiple of 3, <code>x / 3</code> is compiled as
-  <code>x * 0xAAAAAAAB</code> in 32-bit arithmetic: multiplying by the 2-adic $\tfrac13$ is exact division,
-  and a multiply is far cheaper than a divide. Every odd number has such an inverse modulo $2^N$; even numbers
-  don’t, just as $|2|_2 &lt; 1$ means you cannot divide by 2 without leaving the 2-adic integers.</p>
-</div>
-
-<p>How do you <em>find</em> the inverse? With Newton’s method, the same iteration used to compute $1/a$ in floating point on
-hardware without a divider: $x \leftarrow x(2 - ax)$. If $ax \equiv 1 \pmod{2^k}$, then
-$a\,x(2-ax) = 1 - (1-ax)^2 \equiv 1 \pmod{2^{2k}}$: the number of correct bits <em>doubles</em> each step. In floating point the correct digits grow from the
-left; here they grow from the right.</p>
-
-<div class="lab" id="lab-2adic-inverse">
-  <p>Implement <code>inverse_mod(a, bits)</code> with Newton’s iteration. Every odd $a$ satisfies $a\cdot a \equiv 1 \pmod 8$, so $x = a$
-  starts with 3 correct bits. Then look at the 2-adic expansions of some fractions that the starter code prints.</p>
-  <script type="text/x-python" class="starter">
-    def inverse_mod(a, bits=32):
-        """Return x with a*x ≡ 1 (mod 2**bits), for odd a."""
-        mod = 2**bits
-        x = a              # already correct in the lowest 3 bits
-        # your code: apply x <- x*(2 - a*x) (mod 2**bits) until all bits are correct
-        return x % mod
-
-    print(hex(inverse_mod(3)), (3 * inverse_mod(3)) % 2**32)
-
-    def two_adic(p, q, bits=24):
-        """The lowest `bits` binary digits of the 2-adic number p/q (q odd)."""
-        return format((p * inverse_mod(q, bits)) % 2**bits, f'0{bits}b')
-
-    for p, q in [(-1, 1), (-1, 3), (1, 3), (1, 5), (-1, 7), (2, 3)]:
-        print(f"{p:>2}/{q} = ...{two_adic(p, q)}")
-  </script>
-  <script type="text/x-python" class="tests">
-    assert inverse_mod(3) == 0xAAAAAAAB, f"inverse_mod(3) should be 0xAAAAAAAB, got {hex(inverse_mod(3))}"
-    import random
-    for a in [1, 5, 7, 255, 2**31 - 1] + [random.randrange(1, 2**32, 2) for _ in range(50)]:
-        assert (a * inverse_mod(a)) % 2**32 == 1, f"wrong inverse for a = {a}"
-    assert (12345 * inverse_mod(12345, 64)) % 2**64 == 1, "it should also work for bits=64"
-  </script>
-  <script type="text/x-python" class="solution">
-    def inverse_mod(a, bits=32):
-        """Return x with a*x ≡ 1 (mod 2**bits), for odd a."""
-        mod = 2**bits
-        x, good = a, 3                 # 3 correct bits to start with
-        while good < bits:
-            x = (x * (2 - a * x)) % mod
-            good *= 2                  # 3 -> 6 -> 12 -> 24 -> 48
-        return x
-
-    print(hex(inverse_mod(3)), (3 * inverse_mod(3)) % 2**32)
-
-    def two_adic(p, q, bits=24):
-        """The lowest `bits` binary digits of the 2-adic number p/q (q odd)."""
-        return format((p * inverse_mod(q, bits)) % 2**bits, f'0{bits}b')
-
-    for p, q in [(-1, 1), (-1, 3), (1, 3), (1, 5), (-1, 7), (2, 3)]:
-        print(f"{p:>2}/{q} = ...{two_adic(p, q)}")
-  </script>
-</div>
-
-<div class="quiz" id="q-newton-steps" data-answer="4">
-  <p>Starting from 3 correct bits, how many Newton steps does a full 32-bit inverse need?</p>
-  <div class="explain"><p>$3 \to 6 \to 12 \to 24 \to 48 \ge 32$: four steps. A 64-bit inverse needs five. Note in the lab output that the
-  expansions of fractions eventually <em>repeat</em>, just like decimal expansions of fractions do.</p></div>
-</div>
-
-<div class="problem" id="p-2adic-seven" data-level="2">
-  <p>Find the 2-adic expansion of $-\tfrac17$ by hand, using a geometric series. Then verify your answer in 6-bit arithmetic.</p>
-  <div class="hint"><p>Write $-\tfrac17 = \frac{1}{1-8}$. Which power of two plays the role of $r$?</p></div>
-  <div class="hint"><p>$\frac{1}{1-8} = 1 + 8 + 64 + 512 + \cdots$. What do these terms look like in binary?</p></div>
-  <div class="solution">
-    <p>$-\tfrac17 = \frac{1}{1-8} = \sum_k 8^k$, and $8^k = 2^{3k}$ sets every third bit:
-    $-\tfrac17 = $ <code>…001001001</code>.</p>
-    <p>Check in 6 bits: <code>001001</code> $= 9$, and $7 \cdot 9 = 63 = 2^6 - 1 \equiv -1 \pmod{64}$, so $9 \equiv -\tfrac17$. ✓</p>
-  </div>
-</div>
-
-<details class="box deep">
-  <summary>Deep dive: a strange geometry, and why only two kinds of distance exist</summary>
-  <p>The 2-adic absolute value satisfies a <em>stronger</em> triangle inequality, the <strong>ultrametric</strong> inequality:
-  $$|x + y|_2 \le \max\big(|x|_2, |y|_2\big).$$
-  (If both $x$ and $y$ are divisible by $2^k$, so is $x+y$.) Strange consequences follow:</p>
-  <ul>
-    <li><strong>A series converges if and only if its terms tend to 0.</strong> The harmonic-series trap of real analysis
-    (terms $\to 0$ but the sum diverges) cannot happen. That is why $1+2+3+\cdots$ fails: its terms don’t go to 0.</li>
-    <li>Every triangle is isosceles, and every point inside a disc is its centre.</li>
-  </ul>
-  <p>Nothing is special about 2: for each prime $p$ there is a $p$-adic absolute value $|x|_p = p^{-v}$ and a field $\mathbb{Q}_p$ of
-  $p$-adic numbers. <strong>Ostrowski’s theorem</strong> says these, together with the ordinary absolute value, are
-  essentially the <em>only</em> ways to measure size on $\mathbb{Q}$. The real numbers are one completion of $\mathbb{Q}$,
-  and the $p$-adic numbers are the others. Modern number theory uses all of them at once: they are where the primes from
-  Part II of the path live.</p>
-  <p>Number theory develops this properly in its part on <em>p-adic numbers</em>: the lessons <a href="../number-theory/p-adic-numbers.html"><em>p-adic numbers</em></a> and <em>Hensel’s lemma</em> (solving equations digit by digit, the big brother of the Newton lab above).</p>
-</details>
 
 <!-- ============================================================ -->
 <h2 id="induction">Proof by induction</h2>
 
-<p>Gauss’s trick <em>found</em> a formula. Induction is how you <em>prove</em> a formula for all $n$ at once.</p>
+<p>Gauss’s trick <em>found</em> a formula. Checking it for $n = 1, 2, 3$ is reassuring, but there are infinitely many $n$. <strong>Induction</strong> proves a statement for
+all of them with two finite checks.</p>
 
 <div class="box thm" data-title="(principle of induction)">
   <p>Let $P(n)$ be a statement about the natural number $n$. If</p>
@@ -381,64 +243,46 @@ left; here they grow from the right.</p>
   <p>then $P(n)$ is true for every $n \ge 1$.</p>
 </div>
 
-<div class="box intuition">
-  <p>Dominoes: the base case knocks over the first one, and the step guarantees each falling domino knocks over the next.
-  In the inductive step you <em>assume</em> $P(n)$ (the “induction hypothesis”) and use it to show $P(n+1)$.
-  It feels like circular reasoning, but it is not: you prove the implication, not $P(n)$ itself.</p>
-</div>
+<p>Think of an infinite row of dominoes. The base case knocks over the first one. The inductive step says: <em>whichever</em> domino falls, it knocks over the next one.
+Together that topples all of them. In the step you <em>assume</em> $P(n)$ (the <strong>induction hypothesis</strong>) and use it to show $P(n+1)$. That is not circular:
+you are proving the implication “if $P(n)$ then $P(n+1)$”, not $P(n)$ itself.</p>
 
-<div class="box example" data-title="(sum of squares)">
-  <p><strong>Claim:</strong> $\displaystyle\sum_{k=1}^{n} k^2 = \frac{n(n+1)(2n+1)}{6}$.</p>
-</div>
+<p>Both ingredients are necessary, and the figure lets you break either one. Without the base case nothing falls. If the step fails at a single $n$, everything after
+that point stays standing, however well the rest of the step works.</p>
+
+<figure class="fig">
+  <div class="fig-controls">
+    <label><input type="checkbox" id="dom-base" checked> base case $P(1)$ holds</label>
+    <label>step fails from <select id="dom-gap">
+      <option value="0" selected>nowhere</option><option value="1">n = 1 to 2</option><option value="4">n = 4 to 5</option><option value="9">n = 9 to 10</option>
+    </select></label>
+    <button type="button" id="dom-go">push</button>
+  </div>
+  <canvas id="dom-canvas" style="height:170px"></canvas>
+  <div class="readout" id="dom-readout"></div>
+  <figcaption>Domino $n$ stands for the statement $P(n)$. A domino falls if it is pushed (the base case) or if its left neighbour falls and the step to it works.</figcaption>
+</figure>
+
+<h3>A worked proof</h3>
+<p><strong>Claim:</strong> $\displaystyle\sum_{k=1}^{n} k^2 = \frac{n(n+1)(2n+1)}{6}$ for all $n \ge 1$.</p>
 <div class="box proof">
-  <p><em>Base case</em> $n=1$: left side $1$, right side $\frac{1\cdot2\cdot3}{6} = 1$. ✓</p>
-  <p><em>Step.</em> Assume the formula holds for $n$. Then</p>
-  $$\sum_{k=1}^{n+1} k^2 = \underbrace{\frac{n(n+1)(2n+1)}{6}}_{\text{hypothesis}} + (n+1)^2
-  = \frac{(n+1)\big[n(2n+1) + 6(n+1)\big]}{6} = \frac{(n+1)(2n^2+7n+6)}{6} = \frac{(n+1)(n+2)(2n+3)}{6},$$
-  <p>which is the formula with $n$ replaced by $n+1$.</p>
+  <p><em>Base case</em> $n=1$: the left side is $1^2 = 1$, the right side $\frac{1\cdot2\cdot3}{6} = 1$. ✓</p>
+  <p><em>Step.</em> Assume the formula holds for some $n$. The sum up to $n+1$ is the sum up to $n$ plus <em>one</em> new term, the one with $k = n+1$:</p>
+  $$\sum_{k=1}^{n+1} k^2 = \underbrace{\frac{n(n+1)(2n+1)}{6}}_{\text{hypothesis}} + (n+1)^2.$$
+  <p>Take out the common factor $\frac{n+1}{6}$ and simplify the bracket:</p>
+  $$= \frac{(n+1)\big[n(2n+1) + 6(n+1)\big]}{6} = \frac{(n+1)(2n^2+7n+6)}{6} = \frac{(n+1)(n+2)(2n+3)}{6}.$$
+  <p>That is the formula with $n$ replaced by $n+1$, because $(n+1)+1 = n+2$ and $2(n+1)+1 = 2n+3$.</p>
 </div>
+<p>Sanity check from $n = 2$ to $n = 3$: $1 + 4 = 5 = \frac{2\cdot3\cdot5}{6}$, the new term is $9$, and $5 + 9 = 14 = \frac{3\cdot4\cdot7}{6}$ ✓.</p>
 
 <div class="box warn">
   <p>Induction <em>verifies</em> a formula; it does not tell you where $\frac{n(n+1)(2n+1)}{6}$ came from.
-  Section <a href="#discover">Discovering formulas</a> below shows how to find it yourself.</p>
+  The section <a href="#discover">Discovering formulas</a> shows how to find it yourself.</p>
 </div>
 
-<div class="problem" id="p-odd-squares" data-level="1">
-  <p>Prove by induction that $1 + 3 + 5 + \cdots + (2n-1) = n^2$ for all $n \ge 1$.
-  Then find a picture proof (think of square grids).</p>
-  <div class="hint"><p>Base case: $n=1$. For the step, the sum up to $n+1$ is the sum up to $n$ plus one extra term. Which term?</p></div>
-  <div class="hint"><p>The extra term is $2(n+1) - 1 = 2n+1$. Is $n^2 + 2n + 1$ a familiar expression? For the picture: what do you add to an $n\times n$ square to get an $(n+1)\times(n+1)$ square?</p></div>
-  <div class="solution">
-    <p><em>Base:</em> $1 = 1^2$. <em>Step:</em> assume $\sum_{k=1}^{n}(2k-1) = n^2$. Going to $n+1$ adds exactly one term,
-    the one with $k = n+1$, which is $2(n+1) - 1 = 2n+1$. (The term $2n-1$ belongs to $k = n$ and is already inside the $n^2$.) So
-    $$\sum_{k=1}^{n+1}(2k-1) = \underbrace{\sum_{k=1}^{n}(2k-1)}_{n^2} + \underbrace{\big(2(n+1)-1\big)}_{2n+1} = n^2 + 2n + 1 = (n+1)^2. \qquad\blacksquare$$</p>
-    <p>Sanity check with $n = 2 \to 3$: $1 + 3 = 4$, the new term is $5 = 2\cdot2+1$, and $4 + 5 = 9 = 3^2$.</p>
-    <p><em>Picture:</em> growing an $n\times n$ square to $(n+1)\times(n+1)$ adds an L-shaped border of $n + n + 1 = 2n+1$ cells.
-    So the squares are built from L-shapes of sizes $1, 3, 5, \dots$</p>
-  </div>
-</div>
-
-<div class="problem" id="p-nicomachus" data-level="2">
-  <p>Prove <em>Nicomachus’s theorem</em>: $\displaystyle 1^3 + 2^3 + \cdots + n^3 = (1 + 2 + \cdots + n)^2$.</p>
-  <div class="hint"><p>Rewrite the right side using Gauss: you need to show $\sum_{k=1}^n k^3 = \frac{n^2(n+1)^2}{4}$.</p></div>
-  <div class="hint"><p>In the step you need $\frac{n^2(n+1)^2}{4} + (n+1)^3 = \frac{(n+1)^2(n+2)^2}{4}$. Factor out $\frac{(n+1)^2}{4}$.</p></div>
-  <div class="solution">
-    <p>Equivalent claim: $\sum_{k=1}^n k^3 = \frac{n^2(n+1)^2}{4}$. Base: $1 = \frac{1\cdot 4}{4}$. ✓</p>
-    <p>Step: $\frac{n^2(n+1)^2}{4} + (n+1)^3 = \frac{(n+1)^2}{4}\big(n^2 + 4(n+1)\big) = \frac{(n+1)^2(n+2)^2}{4}$. ∎</p>
-  </div>
-</div>
-
-<div class="problem" id="p-horses" data-level="2">
-  <p>Here is a “proof” that all horses have the same colour. Find the exact flaw.</p>
-  <p><em>Claim $P(n)$: any group of $n$ horses is all one colour.</em> Base: one horse has one colour.
-  Step: take $n+1$ horses. Remove horse #1: the remaining $n$ are one colour by hypothesis. Remove horse #$(n+1)$ instead:
-  again $n$ horses, one colour. The two groups overlap, so all $n+1$ horses share a colour.</p>
-  <div class="hint"><p>Check the step for each specific value of $n$. Does it work from $n=1$ to $n=2$?</p></div>
-  <div class="solution">
-    <p>The step silently assumes the two groups of $n$ horses overlap. For $n=1$ (going from 1 to 2 horses) the groups are
-    $\{\#2\}$ and $\{\#1\}$, which are disjoint, so nothing links their colours. The implication $P(1)\Rightarrow P(2)$ fails, and
-    with it the whole chain. Every domino after the first is fine; the second one just never falls.</p>
-  </div>
+<div class="box history" data-title="(Maurolico, Pascal and De Morgan)">
+  <p>The first proof written in this style is in Francesco Maurolico’s <em>Arithmeticorum libri duo</em> (1575), and it proves exactly Problem 1 below: the odd numbers add up to squares.
+  Blaise Pascal used the method systematically in his <em>Treatise on the Arithmetical Triangle</em> (1654). The name “mathematical induction” is from Augustus De Morgan, in 1838.</p>
 </div>
 
 <details class="box deep">
@@ -450,187 +294,272 @@ left; here they grow from the right.</p>
   This “minimal counterexample” style is how many number-theory proofs are actually written.</p>
 </details>
 
-<!-- ============================================================ -->
-<h2 id="telescoping">Telescoping sums</h2>
+<div class="tryit">
+  <div class="problem" id="p-odd-squares" data-level="1">
+    <p>Prove by induction that $1 + 3 + 5 + \cdots + (2n-1) = n^2$ for all $n \ge 1$.
+    Then find a picture proof (think of square grids).</p>
+    <div class="hint"><p>Base case: $n=1$. For the step, the sum up to $n+1$ is the sum up to $n$ plus one extra term. Which term?</p></div>
+    <div class="hint"><p>The extra term is $2(n+1) - 1 = 2n+1$. Is $n^2 + 2n + 1$ a familiar expression? For the picture: what do you add to an $n\times n$ square to get an $(n+1)\times(n+1)$ square?</p></div>
+    <div class="solution">
+      <p><em>Base:</em> $1 = 1^2$. <em>Step:</em> assume $\sum_{k=1}^{n}(2k-1) = n^2$. Going to $n+1$ adds exactly one term,
+      the one with $k = n+1$, which is $2(n+1) - 1 = 2n+1$. (The term $2n-1$ belongs to $k = n$ and is already inside the $n^2$.) So
+      $$\sum_{k=1}^{n+1}(2k-1) = \underbrace{\sum_{k=1}^{n}(2k-1)}_{n^2} + \underbrace{\big(2(n+1)-1\big)}_{2n+1} = n^2 + 2n + 1 = (n+1)^2. \qquad\blacksquare$$</p>
+      <p>Sanity check with $n = 2 \to 3$: $1 + 3 = 4$, the new term is $5 = 2\cdot2+1$, and $4 + 5 = 9 = 3^2$.</p>
+      <p><em>Picture:</em> growing an $n\times n$ square to $(n+1)\times(n+1)$ adds an L-shaped border of $n + n + 1 = 2n+1$ cells.
+      So the squares are built from L-shapes of sizes $1, 3, 5, \dots$</p>
+    </div>
+  </div>
 
-<p>If each term is a <em>difference</em> $a_k = b_k - b_{k+1}$, the sum collapses like a folding telescope:</p>
-$$\sum_{k=1}^{n} (b_k - b_{k+1}) = (b_1 - b_2) + (b_2 - b_3) + \cdots + (b_n - b_{n+1}) = b_1 - b_{n+1}.$$
-<p>The art is spotting the difference. Partial fractions help: write $\frac{1}{k(k+1)} = \frac{A}{k} + \frac{B}{k+1}$, so
-$1 = A(k+1) + Bk$. Setting $k = 0$ gives $A = 1$, and $k = -1$ gives $B = -1$. That is the same technique as for inverse Laplace transforms.</p>
+  <div class="problem" id="p-nicomachus" data-level="2">
+    <p>Prove <em>Nicomachus’s theorem</em>: $\displaystyle 1^3 + 2^3 + \cdots + n^3 = (1 + 2 + \cdots + n)^2$.</p>
+    <div class="hint"><p>Rewrite the right side using Gauss: you need to show $\sum_{k=1}^n k^3 = \frac{n^2(n+1)^2}{4}$.</p></div>
+    <div class="hint"><p>In the step you need $\frac{n^2(n+1)^2}{4} + (n+1)^3 = \frac{(n+1)^2(n+2)^2}{4}$. Factor out $\frac{(n+1)^2}{4}$.</p></div>
+    <div class="solution">
+      <p>Equivalent claim: $\sum_{k=1}^n k^3 = \frac{n^2(n+1)^2}{4}$. Base: $1 = \frac{1\cdot 4}{4}$. ✓</p>
+      <p>Step: $\frac{n^2(n+1)^2}{4} + (n+1)^3 = \frac{(n+1)^2}{4}\big(n^2 + 4(n+1)\big) = \frac{(n+1)^2}{4}(n+2)^2$, since $n^2 + 4n + 4 = (n+2)^2$. $\blacksquare$</p>
+      <p>Check $n = 3$: $1 + 8 + 27 = 36 = 6^2$ ✓.</p>
+    </div>
+  </div>
 
-<div class="predict" id="pr-telescope">
-  <p>What happens to $\displaystyle S_n = \frac{1}{1\cdot 2} + \frac{1}{2\cdot 3} + \cdots + \frac{1}{n(n+1)}$ as $n \to \infty$?</p>
-  <ol class="choices">
-    <li>It approaches $\tfrac12$.</li>
-    <li data-correct>It approaches $1$.</li>
-    <li>It grows without bound, slowly, like a logarithm.</li>
-    <li>It approaches $\pi^2/6$.</li>
-  </ol>
-  <div class="reveal">
-    <p>It approaches $1$. Here is why, in two steps.</p>
-    <p><strong>1. Split each term into a difference.</strong> $\frac{1}{k(k+1)} = \frac{1}{k} - \frac{1}{k+1}$
-    (check: $\frac{(k+1)-k}{k(k+1)} = \frac{1}{k(k+1)}$).</p>
-    <p><strong>2. Write the sum out.</strong> Each “minus” is cancelled by the “plus” in the next bracket:</p>
-    $$S_n = \Big(1 - \cancel{\tfrac12}\Big) + \Big(\cancel{\tfrac12} - \cancel{\tfrac13}\Big) + \Big(\cancel{\tfrac13} - \cancel{\tfrac14}\Big) + \cdots + \Big(\cancel{\tfrac1n} - \tfrac{1}{n+1}\Big) = 1 - \frac{1}{n+1}.$$
-    <p>Only the first and the last piece have no partner. Check with $n=3$: $\frac12 + \frac16 + \frac1{12} = \frac{6+2+1}{12} = \frac34 = 1 - \frac14$ ✓.
-    As $n\to\infty$, $\frac1{n+1}\to 0$, so $S_n \to 1$.</p>
-    <p>(The answer $\pi^2/6$ belongs to a close cousin, $\sum 1/k^2$, and the logarithm to $\sum 1/k$. Both appear later.)</p>
-    <figure class="fig">
-      <div class="fig-controls"><label>terms <input type="range" id="tel-n" min="1" max="60" value="12"></label><output for="tel-n"></output><span id="tel-readout"></span></div>
-      <canvas id="tel-canvas" style="height:260px"></canvas>
-    </figure>
+  <div class="problem" id="p-horses" data-level="2">
+    <p>Here is a “proof” that all horses have the same colour. Find the exact flaw. (The domino figure may help.)</p>
+    <p><em>Claim $P(n)$: any group of $n$ horses is all one colour.</em> Base: one horse has one colour.
+    Step: take $n+1$ horses. Remove horse #1: the remaining $n$ are one colour by hypothesis. Remove horse #$(n+1)$ instead:
+    again $n$ horses, one colour. The two groups overlap, so all $n+1$ horses share a colour.</p>
+    <div class="hint"><p>Check the step for each specific value of $n$. Does it work from $n=1$ to $n=2$?</p></div>
+    <div class="solution">
+      <p>The step silently assumes the two groups of $n$ horses overlap. For $n=1$ (going from 1 to 2 horses) the groups are
+      $\{\#2\}$ and $\{\#1\}$, which are disjoint, so nothing links their colours. The implication $P(1)\Rightarrow P(2)$ fails, and
+      with it the whole chain: in the figure, “step fails from $n = 1$ to 2”. Every later step is fine; the second domino just never falls.</p>
+    </div>
   </div>
 </div>
 
-<div class="quiz" id="q-telescope-99" data-answer="99/100">
-  <p>Compute $\displaystyle\sum_{k=1}^{99}\frac{1}{k(k+1)}$ exactly.</p>
-</div>
+<!-- ============================================================ -->
+<h2 id="telescoping">Telescoping sums</h2>
 
-<div class="quiz" id="q-telescope-k2" data-answer="3/4 - (2n+3)/(2(n+1)(n+2))" data-vars="n">
-  <p>Find a closed form for $\displaystyle\sum_{k=1}^{n}\frac{1}{k(k+2)}$.</p>
-  <div class="hint"><p>Partial fractions: $\frac{1}{k(k+2)} = \frac12\left(\frac1k - \frac{1}{k+2}\right)$.</p></div>
-  <div class="hint"><p>This telescopes with a gap of two: the terms $\frac1k$ that survive are $k = 1, 2$, and the $-\frac{1}{k+2}$ that survive are $k = n-1, n$.</p></div>
-  <div class="explain"><p>$\frac12\left(1 + \frac12 - \frac{1}{n+1} - \frac{1}{n+2}\right)$, which is the same as $\frac34 - \frac{2n+3}{2(n+1)(n+2)}$. Any equivalent form is accepted.</p></div>
-</div>
+<p>Some sums collapse like a folding telescope. If each term is a <em>difference</em> of consecutive values of something, $a_k = b_k - b_{k+1}$, then
+writing the sum out shows that every $b$ in the middle appears twice, once with a plus and once with a minus:</p>
+$$\sum_{k=1}^{n} (b_k - b_{k+1}) = (b_1 - \cancel{b_2}) + (\cancel{b_2} - \cancel{b_3}) + \cdots + (\cancel{b_n} - b_{n+1}) = b_1 - b_{n+1}.$$
+<p>Only the first and the last piece survive. The art is in spotting that a term is such a difference.</p>
 
-<div class="quiz" id="q-perturbation" data-answer="(n-1)*2^(n+1)+2" data-vars="n">
-  <p>Find a closed form for $\displaystyle\sum_{k=1}^{n} k\,2^k$.</p>
-  <div class="hint"><p>Use the same trick as for the geometric sum: compute $2S - S$ and line up equal powers of 2.</p></div>
-  <div class="hint"><p>$2S - S = n\,2^{n+1} - (2 + 4 + \cdots + 2^n)$, and the bracket is a geometric sum.</p></div>
-  <div class="explain"><p>$S = n2^{n+1} - (2^{n+1} - 2) = (n-1)2^{n+1} + 2$. Check: $n=2$ gives $2 + 8 = 10$ ✓.</p></div>
+<h3>The classic example</h3>
+<p>Take $S_n = \frac{1}{1\cdot 2} + \frac{1}{2\cdot 3} + \cdots + \frac{1}{n(n+1)}$.</p>
+<p><strong>Step 1: split each term into a difference</strong> (partial fractions). Write $\frac{1}{k(k+1)} = \frac{A}{k} + \frac{B}{k+1}$, so $1 = A(k+1) + Bk$.
+Setting $k = 0$ gives $A = 1$, and $k = -1$ gives $B = -1$. (The same technique as for inverse Laplace transforms.) So
+$$\frac{1}{k(k+1)} = \frac{1}{k} - \frac{1}{k+1}, \qquad\text{check: } \frac{(k+1)-k}{k(k+1)} = \frac{1}{k(k+1)}\ ✓.$$</p>
+<p><strong>Step 2: write the sum out.</strong> Each “minus” is cancelled by the “plus” in the next bracket:</p>
+$$S_n = \Big(1 - \cancel{\tfrac12}\Big) + \Big(\cancel{\tfrac12} - \cancel{\tfrac13}\Big) + \Big(\cancel{\tfrac13} - \cancel{\tfrac14}\Big) + \cdots + \Big(\cancel{\tfrac1n} - \tfrac{1}{n+1}\Big) = 1 - \frac{1}{n+1}.$$
+<p>Check with $n=3$: $\frac12 + \frac16 + \frac1{12} = \frac{6+2+1}{12} = \frac34 = 1 - \frac14$ ✓. As $n\to\infty$, $\frac1{n+1}\to 0$, so the infinite sum is exactly $1$.</p>
+
+<p>The figure shows why the answer is 1. Start with a bar of length 1. The term $\frac1k - \frac1{k+1}$ is the piece of the bar between $1 - \frac1k$ and $1 - \frac1{k+1}$:
+the pieces fit together without gaps or overlaps, and what is left after $n$ pieces is exactly $\frac{1}{n+1}$.</p>
+
+<figure class="fig">
+  <div class="fig-controls"><label>terms n <input type="range" id="tel-n" min="1" max="40" value="5"></label><output for="tel-n"></output></div>
+  <canvas id="tel-canvas" style="height:150px"></canvas>
+  <div class="readout" id="tel-readout"></div>
+  <figcaption>The pieces $\frac12, \frac16, \frac1{12}, \frac1{20}, \dots$ tile the unit bar from the left. The grey gap that remains is $\frac{1}{n+1}$.</figcaption>
+</figure>
+
+<div class="tryit">
+  <div class="quiz" id="q-telescope-99" data-answer="99/100">
+    <p>Compute $\displaystyle\sum_{k=1}^{99}\frac{1}{k(k+1)}$ exactly.</p>
+    <div class="explain"><p>$1 - \frac{1}{100} = \frac{99}{100}$.</p></div>
+  </div>
+
+  <div class="predict" id="pr-telescope">
+    <p>What does $\displaystyle\sum_{k=1}^{\infty} \frac{1}{k(k+1)(k+2)}$ add up to?</p>
+    <ol class="choices">
+      <li data-correct>$\tfrac14$</li>
+      <li>$\tfrac12$</li>
+      <li>$\tfrac16$</li>
+      <li>It diverges.</li>
+    </ol>
+    <div class="reveal">
+      <p>$\frac14$. The term is again a difference, of the pieces $\frac{1}{k(k+1)}$:
+      $$\frac{1}{k(k+1)(k+2)} = \frac12\left(\frac{1}{k(k+1)} - \frac{1}{(k+1)(k+2)}\right),$$
+      (check: $\frac{(k+2) - k}{k(k+1)(k+2)} = \frac{2}{k(k+1)(k+2)}$). It telescopes to $\frac12\cdot\frac{1}{1\cdot 2} = \frac14$, minus a tail that goes to 0.</p>
+    </div>
+  </div>
+
+  <div class="quiz" id="q-telescope-k2" data-answer="3/4 - (2n+3)/(2(n+1)(n+2))" data-vars="n">
+    <p>Find a closed form for $\displaystyle\sum_{k=1}^{n}\frac{1}{k(k+2)}$.</p>
+    <div class="hint"><p>Partial fractions: $\frac{1}{k(k+2)} = \frac12\left(\frac1k - \frac{1}{k+2}\right)$.</p></div>
+    <div class="hint"><p>This telescopes with a gap of two: the terms $\frac1k$ that survive are $k = 1, 2$, and the $-\frac{1}{k+2}$ that survive are $k = n-1, n$.</p></div>
+    <div class="explain"><p>$\frac12\left(1 + \frac12 - \frac{1}{n+1} - \frac{1}{n+2}\right)$, which is the same as $\frac34 - \frac{2n+3}{2(n+1)(n+2)}$. Any equivalent form is accepted.</p></div>
+  </div>
+
+  <div class="quiz" id="q-perturbation" data-answer="(n-1)*2^(n+1)+2" data-vars="n">
+    <p>Find a closed form for $\displaystyle\sum_{k=1}^{n} k\,2^k$.</p>
+    <div class="hint"><p>Use the same trick as for the geometric sum: compute $2S - S$ and line up equal powers of 2.</p></div>
+    <div class="hint"><p>$2S - S = n\,2^{n+1} - (2 + 4 + \cdots + 2^n)$, and the bracket is a geometric sum.</p></div>
+    <div class="explain"><p>$S = n2^{n+1} - (2^{n+1} - 2) = (n-1)2^{n+1} + 2$. Check: $n=2$ gives $2 + 8 = 10$ ✓.</p></div>
+  </div>
 </div>
 
 <!-- ============================================================ -->
 <h2 id="discover">Discovering formulas</h2>
 
-<p>Where does $\frac{n(n+1)(2n+1)}{6}$ come from? Look at the <strong>differences</strong> of a sequence:
-$\Delta a_n = a_{n+1} - a_n$. For the sums of squares $S_n = 1, 5, 14, 30, 55, 91, \dots$:</p>
+<p>Where does $\frac{n(n+1)(2n+1)}{6}$ come from? You can find it with a tool every engineer knows from the continuous world: differentiate until it gets simple.
+The discrete version of a derivative is the <strong>difference</strong> $\Delta a_n = a_{n+1} - a_n$. Take the sums of squares $1, 5, 14, 30, 55, 91, \dots$
+and keep taking differences:</p>
 <table class="plain">
   <tr><th>$S_n$</th><td>1</td><td>5</td><td>14</td><td>30</td><td>55</td><td>91</td></tr>
   <tr><th>$\Delta$</th><td>4</td><td>9</td><td>16</td><td>25</td><td>36</td><td></td></tr>
   <tr><th>$\Delta^2$</th><td>5</td><td>7</td><td>9</td><td>11</td><td></td><td></td></tr>
   <tr><th>$\Delta^3$</th><td>2</td><td>2</td><td>2</td><td></td><td></td><td></td></tr>
 </table>
+<p>The first differences are the squares themselves (of course: that is what you add at each step). After three rounds the row is <strong>constant</strong>.</p>
 
 <div class="box thm" data-title="(finite differences)">
   <p>A sequence is given by a polynomial of degree $d$ in $n$ exactly when its $d$-th differences are constant (and non-zero).</p>
 </div>
 
-<p>This is the discrete twin of “the $d$-th derivative of a degree-$d$ polynomial is constant”.
-So $\sum k^2$ is a cubic, and four values determine a cubic: solve for its four coefficients and you have the formula.
-In general $\sum_{k=1}^{n} k^p$ is a polynomial of degree $p+1$, with leading term $\frac{n^{p+1}}{p+1}$, just like $\int_0^n x^p\,dx$.</p>
+<p>This is the discrete twin of “the $d$-th derivative of a degree-$d$ polynomial is constant”. So $\sum k^2$ is a <em>cubic</em> in $n$:
+$S_n = an^3 + bn^2 + cn + d$. Four unknowns, and four values $S_1, \dots, S_4$ to determine them: solving that small linear system gives
+$\frac13 n^3 + \frac12 n^2 + \frac16 n$, which factors as $\frac{n(n+1)(2n+1)}{6}$. Then induction proves it.</p>
 
-<div class="lab" id="lab-triangular">
-  <p>Warm-up. Write <code>triangular(n)</code> returning $1 + 2 + \cdots + n$ as an <code>int</code>. First with a loop; then replace the loop by Gauss’s formula and notice the speed difference for $n = 10^7$.</p>
-  <script type="text/x-python" class="starter">
-    def triangular(n):
-        """Return 1 + 2 + ... + n."""
-        total = 0
-        # your code here
-        return total
+<p>Try it on other sequences in the figure. Polynomials always end in a constant row; $2^n$ never does (its differences are $2^n$ again, just like $e^x$ is its own derivative).</p>
 
-    print(triangular(100))
-  </script>
-  <script type="text/x-python" class="tests">
-    assert triangular(1) == 1, "triangular(1) should be 1"
-    assert triangular(4) == 10, f"triangular(4) should be 10, got {triangular(4)}"
-    assert triangular(100) == 5050, f"triangular(100) should be 5050, got {triangular(100)}"
-    assert isinstance(triangular(7), int), "return an int: in Python 3, / always gives a float; use // instead"
-    assert triangular(10**7) == 50000005000000, "check large n"
-  </script>
-  <script type="text/x-python" class="solution">
-    def triangular(n):
-        """Return 1 + 2 + ... + n."""
-        return n * (n + 1) // 2   # n(n+1) is always even, so // is exact
+<figure class="fig">
+  <div class="fig-controls">
+    <label>sequence <select id="df-seq">
+      <option value="tri">1 + 2 + ⋯ + n</option>
+      <option value="sq" selected>1² + 2² + ⋯ + n²</option>
+      <option value="cube">1³ + 2³ + ⋯ + n³</option>
+      <option value="n4">n⁴</option>
+      <option value="pow">2ⁿ</option>
+      <option value="fib">Fibonacci</option>
+    </select></label>
+  </div>
+  <div id="df-table" class="nomath" style="overflow-x:auto; padding: 8px 14px"></div>
+  <div class="readout" id="df-readout"></div>
+  <figcaption>The difference table: each row is the differences of the row above. Green: the first constant row, which reveals the degree.</figcaption>
+</figure>
 
-    print(triangular(100))
-  </script>
+<p>In general $\sum_{k=1}^{n} k^p$ is a polynomial of degree $p+1$, with leading term $\frac{n^{p+1}}{p+1}$, just like $\int_0^n x^p\,dx = \frac{n^{p+1}}{p+1}$.
+The lower coefficients hold a surprise, which the last lab uncovers.</p>
+
+<div class="box history" data-title="(Faulhaber and Bernoulli)">
+  <p>Johann Faulhaber, a reckoning master in Ulm, published formulas for $\sum k^p$ up to $p = 17$ in 1631, without saying how he found them. Jakob Bernoulli saw the pattern behind
+  the coefficients and published it in <em>Ars Conjectandi</em> (1713). He boasted that with it he had computed $1^{10} + 2^{10} + \cdots + 1000^{10}$ “in less than half of a
+  quarter of an hour”: it is $91\,409\,924\,241\,424\,243\,424\,241\,924\,242\,500$. The numbers in his pattern are now called Bernoulli numbers, and they lead straight to −1/12.</p>
 </div>
 
-<div class="lab" id="lab-differences">
-  <p>Write <code>differences(seq)</code> returning the list of consecutive differences. Then use it to find how many times you must
-  difference the sums of cubes $\sum_{k=1}^n k^3$ before the result is constant.</p>
-  <script type="text/x-python" class="starter">
-    def differences(seq):
-        """[a0, a1, a2, ...] -> [a1 - a0, a2 - a1, ...]"""
-        ...
+<div class="tryit">
+  <div class="lab" id="lab-triangular">
+    <p>Warm-up. Write <code>triangular(n)</code> returning $1 + 2 + \cdots + n$ as an <code>int</code>. First with a loop; then replace the loop by Gauss’s formula and notice the speed difference for $n = 10^7$.</p>
+    <script type="text/x-python" class="starter">
+      def triangular(n):
+          """Return 1 + 2 + ... + n."""
+          total = 0
+          # your code here
+          return total
 
-    cube_sums = [sum(k**3 for k in range(1, n + 1)) for n in range(1, 10)]
-    d = cube_sums
-    for level in range(5):
-        print(level, d)
-        d = differences(d)
-  </script>
-  <script type="text/x-python" class="tests">
-    assert differences([1, 4, 9, 16]) == [3, 5, 7], "differences([1, 4, 9, 16]) should be [3, 5, 7]"
-    assert differences([5]) == [], "a single number has no differences"
-    assert differences([]) == [], "an empty list has no differences"
-    s = [sum(k**3 for k in range(1, n + 1)) for n in range(1, 12)]
-    for _ in range(4):
-        s = differences(s)
-    assert len(set(s)) == 1, "after 4 rounds the cube sums should give a constant sequence"
-  </script>
-  <script type="text/x-python" class="solution">
-    def differences(seq):
-        """[a0, a1, a2, ...] -> [a1 - a0, a2 - a1, ...]"""
-        return [b - a for a, b in zip(seq, seq[1:])]
-  </script>
-</div>
+      print(triangular(100))
+    </script>
+    <script type="text/x-python" class="tests">
+      assert triangular(1) == 1, "triangular(1) should be 1"
+      assert triangular(4) == 10, f"triangular(4) should be 10, got {triangular(4)}"
+      assert triangular(100) == 5050, f"triangular(100) should be 5050, got {triangular(100)}"
+      assert isinstance(triangular(7), int), "return an int: in Python 3, / always gives a float; use // instead"
+      assert triangular(10**7) == 50000005000000, "check large n"
+    </script>
+    <script type="text/x-python" class="solution">
+      def triangular(n):
+          """Return 1 + 2 + ... + n."""
+          return n * (n + 1) // 2   # n(n+1) is always even, so // is exact
 
-<div class="quiz" id="q-cube-degree" data-answer="4">
-  <p>So what is the degree of the polynomial $\sum_{k=1}^{n} k^3$?</p>
-</div>
+      print(triangular(100))
+    </script>
+  </div>
 
-<div class="lab" id="lab-power-sums">
-  <p>Exploration (no tests). This code fits the exact polynomial through the values of $\sum_{k=1}^n k^p$ using fractions,
-  for $p = 1,\dots,6$. Run it and look at the formulas. Then look closely at the <strong>coefficient of $n^1$</strong> in each line.</p>
-  <script type="text/x-python" class="starter">
-    from fractions import Fraction as F
+  <div class="lab" id="lab-differences">
+    <p>Write <code>differences(seq)</code> returning the list of consecutive differences. Then use it to find how many times you must
+    difference the sums of cubes $\sum_{k=1}^n k^3$ before the result is constant.</p>
+    <script type="text/x-python" class="starter">
+      def differences(seq):
+          """[a0, a1, a2, ...] -> [a1 - a0, a2 - a1, ...]"""
+          ...
 
-    def power_sum(p, n):
-        return sum(k**p for k in range(1, n + 1))
+      cube_sums = [sum(k**3 for k in range(1, n + 1)) for n in range(1, 10)]
+      d = cube_sums
+      for level in range(5):
+          print(level, d)
+          d = differences(d)
+    </script>
+    <script type="text/x-python" class="tests">
+      assert differences([1, 4, 9, 16]) == [3, 5, 7], "differences([1, 4, 9, 16]) should be [3, 5, 7]"
+      assert differences([5]) == [], "a single number has no differences"
+      assert differences([]) == [], "an empty list has no differences"
+      s = [sum(k**3 for k in range(1, n + 1)) for n in range(1, 12)]
+      for _ in range(4):
+          s = differences(s)
+      assert len(set(s)) == 1, "after 4 rounds the cube sums should give a constant sequence"
+    </script>
+    <script type="text/x-python" class="solution">
+      def differences(seq):
+          """[a0, a1, a2, ...] -> [a1 - a0, a2 - a1, ...]"""
+          return [b - a for a, b in zip(seq, seq[1:])]
+    </script>
+  </div>
 
-    def fit_polynomial(xs, ys):
-        """Exact coefficients c[0..d] of the polynomial through the points (Gaussian elimination)."""
-        m = len(xs)
-        A = [[F(x)**j for j in range(m)] + [F(y)] for x, y in zip(xs, ys)]
-        for col in range(m):
-            piv = next(r for r in range(col, m) if A[r][col] != 0)
-            A[col], A[piv] = A[piv], A[col]
-            for r in range(m):
-                if r != col and A[r][col] != 0:
-                    f = A[r][col] / A[col][col]
-                    A[r] = [a - f * b for a, b in zip(A[r], A[col])]
-        return [A[i][m] / A[i][i] for i in range(m)]
+  <div class="quiz" id="q-cube-degree" data-answer="4">
+    <p>So what is the degree of the polynomial $\sum_{k=1}^{n} k^3$?</p>
+    <div class="explain"><p>4: the fourth differences are constant. (Check it in the figure.)</p></div>
+  </div>
 
-    def show(coeffs):
-        terms = [f"({c})·n^{i}" for i, c in enumerate(coeffs) if c != 0]
-        return " + ".join(reversed(terms))
+  <div class="lab" id="lab-power-sums">
+    <p>Exploration (no tests). This code fits the exact polynomial through the values of $\sum_{k=1}^n k^p$ using fractions,
+    for $p = 1,\dots,6$. Run it and look at the formulas. Then look closely at the <strong>coefficient of $n^1$</strong> in each line.</p>
+    <script type="text/x-python" class="starter">
+      from fractions import Fraction as F
 
-    for p in range(1, 7):
-        xs = list(range(p + 2))                  # degree p+1 needs p+2 points
-        ys = [power_sum(p, x) for x in xs]
-        print(f"sum k^{p} =", show(fit_polynomial(xs, ys)))
-  </script>
-</div>
+      def power_sum(p, n):
+          return sum(k**p for k in range(1, n + 1))
 
-<div class="quiz" id="q-bernoulli-b4" data-answer="-1/30">
-  <p>From the lab output: what is the coefficient of $n^1$ in the formula for $\sum_{k=1}^n k^4$?</p>
-  <div class="explain">
-    <p>The coefficients of $n$ you just saw, $\tfrac12, \tfrac16, 0, -\tfrac1{30}, 0, \tfrac1{42}, \dots$, are the
-    <strong>Bernoulli numbers</strong> $B_1, B_2, B_3, \ldots$. They look random, but they run through the whole −1/12 story:
-    the Euler–Maclaurin formula is built from them, and $\zeta(-1) = -\frac{B_2}{2} = -\frac{1}{12}$.
-    You have just met the number $\frac{1}{12}$ in disguise.</p>
+      def fit_polynomial(xs, ys):
+          """Exact coefficients c[0..d] of the polynomial through the points (Gaussian elimination)."""
+          m = len(xs)
+          A = [[F(x)**j for j in range(m)] + [F(y)] for x, y in zip(xs, ys)]
+          for col in range(m):
+              piv = next(r for r in range(col, m) if A[r][col] != 0)
+              A[col], A[piv] = A[piv], A[col]
+              for r in range(m):
+                  if r != col and A[r][col] != 0:
+                      f = A[r][col] / A[col][col]
+                      A[r] = [a - f * b for a, b in zip(A[r], A[col])]
+          return [A[i][m] / A[i][i] for i in range(m)]
+
+      def show(coeffs):
+          terms = [f"({c})·n^{i}" for i, c in enumerate(coeffs) if c != 0]
+          return " + ".join(reversed(terms))
+
+      for p in range(1, 7):
+          xs = list(range(p + 2))                  # degree p+1 needs p+2 points
+          ys = [power_sum(p, x) for x in xs]
+          print(f"sum k^{p} =", show(fit_polynomial(xs, ys)))
+    </script>
+  </div>
+
+  <div class="quiz" id="q-bernoulli-b4" data-answer="-1/30">
+    <p>From the lab output: what is the coefficient of $n^1$ in the formula for $\sum_{k=1}^n k^4$?</p>
+    <div class="explain">
+      <p>The coefficients of $n$ you just saw, $\tfrac12, \tfrac16, 0, -\tfrac1{30}, 0, \tfrac1{42}, \dots$, are the
+      <strong>Bernoulli numbers</strong> $B_1, B_2, B_3, \ldots$. They look random, but they run through the whole −1/12 story:
+      the Euler–Maclaurin formula is built from them, and $\zeta(-1) = -\frac{B_2}{2} = -\frac{1}{12}$.
+      You have just met the number $\frac{1}{12}$ in disguise.</p>
+    </div>
   </div>
 </div>
 
 <!-- ============================================================ -->
 <h2 id="summary">Summary</h2>
 <ul>
-  <li>Gauss pairing: $\sum_{k=1}^n k = \frac{n(n+1)}{2}$. Sigma notation follows three rules: linearity, splitting, index shift.</li>
-  <li>Geometric sum: $\sum_{k=0}^{n-1} r^k = \frac{1-r^n}{1-r}$, converging to $\frac{1}{1-r}$ exactly when $|r| &lt; 1$. Outside that, the formula still produces numbers.</li>
-  <li>With the 2-adic ruler ($|x|_2$ small when $x$ is divisible by a high power of 2), $1 + 2 + 4 + \cdots = -1$ is a true limit. Two’s complement is 2-adic arithmetic cut off after $N$ bits. But $1 + 2 + 3 + \cdots$ does not converge 2-adically: −1/12 needs another idea.</li>
-  <li>Induction proves a formula for all $n$; it does not discover one. Check that the step really works for the smallest $n$.</li>
+  <li>Gauss pairing: $\sum_{k=1}^n k = \frac{n(n+1)}{2}$. Sigma notation is a for-loop with three rules: linearity, splitting, index shift (change summand and both limits).</li>
+  <li>Geometric sum: $\sum_{k=0}^{n-1} r^k = \frac{1-r^n}{1-r}$, converging to $\frac{1}{1-r}$ exactly when $|r| &lt; 1$. Outside that, the formula still produces numbers, which the 2-adic detour explains for $r = 2$.</li>
+  <li>Induction proves a formula for all $n$ with a base case and a step; it does not discover one. Check that the step really works for the smallest $n$.</li>
   <li>Telescoping: write the term as a difference $b_k - b_{k+1}$ and everything in between cancels.</li>
   <li>Finite differences reveal the degree of a polynomial sequence; power sums $\sum k^p$ have degree $p+1$, and their coefficients hide the Bernoulli numbers.</li>
 </ul>
@@ -642,9 +571,6 @@ In general $\sum_{k=1}^{n} k^p$ is a polynomial of degree $p+1$, with leading te
     <li><strong data-book="Concrete Mathematics Graham Knuth Patashnik">Graham, Knuth &amp; Patashnik, <em>Concrete Mathematics</em></strong>, ch. 2 “Sums” (notation, perturbation method, finite calculus) and §6.5 “Bernoulli numbers”. Exercises 2.1–2.20 are excellent practice.</li>
     <li><strong data-book="Book of Proof Hammack" data-free="https://richardhammack.github.io/BookOfProof/">Richard Hammack, <em>Book of Proof</em></strong>, ch. 10 “Mathematical induction” (free online), including strong induction and many worked examples.</li>
     <li><strong data-book="Gamma Exploring Euler's Constant Havil">Julian Havil, <em>Gamma</em></strong>, ch. 2–3, for the history of the power sums and Bernoulli’s formula.</li>
-    <li><strong data-book="p-adic Numbers An Introduction Gouvea">Fernando Gouvêa, <em>p-adic Numbers: An Introduction</em></strong>, ch. 1 (“Apéritif”): a gentle, motivated first look at $p$-adic numbers, for when the interlude made you curious.</li>
-    <li><strong data-book="Hacker's Delight Henry Warren">Henry S. Warren, <em>Hacker’s Delight</em></strong>, ch. 10 “Integer division by constants”: how compilers turn division into multiplication by 2-adic inverses.</li>
-    <li><strong>3Blue1Brown</strong>, <a href="https://www.youtube.com/watch?v=XFDM1ip5HdU">“What does it feel like to invent math?”</a> (video): the story of $1 + 2 + 4 + 8 + \cdots = -1$ and the 2-adic distance, told beautifully.</li>
     <li>See the <a href="../../library.html">Library</a> for the full list.</li>
   </ul>
 </section>
@@ -652,110 +578,188 @@ In general $\sum_{k=1}^{n} k^p$ is a polynomial of degree $p+1$, with leading te
 </article>
 
 <script>
-/* ---------- Gauss staircase ---------- */
 (function () {
-  let n = 6;
-  const canvas = document.getElementById('gauss-canvas');
-  const p = new MN.Plot(canvas, {
-    grid: false, axes: false,
-    draw(g) {
-      const ctx = g.ctx, cols = n, rows = n + 1;
-      const s = Math.min((g.w - 40) / cols, (g.h - 30) / rows, 34);
-      const x0 = (g.w - s * cols) / 2, y0 = (g.h + s * rows) / 2;
-      for (let k = 1; k <= n; k++) {
-        for (let r = 0; r < rows; r++) {
+  const pixels = g => Object.assign(g.v, { x0: 0, x1: g.w, y0: g.h, y1: 0 });
+  const box = (g, x, y, w, h, fill, alpha = 1) => { const c = g.ctx; c.save(); c.globalAlpha = alpha; c.fillStyle = g.col(fill); c.fillRect(x, y, w, h); c.restore(); };
+
+  /* ---------- Gauss staircase ---------- */
+  (function () {
+    let n = 6;
+    const p = new MN.Plot(document.getElementById('gauss-canvas'), {
+      grid: false, axes: false,
+      draw(g) {
+        const ctx = g.ctx, cols = n, rows = n + 1;
+        const s = Math.min((g.w - 40) / cols, (g.h - 30) / rows, 34);
+        const x0 = (g.w - s * cols) / 2, y0 = (g.h + s * rows) / 2;
+        for (let k = 1; k <= n; k++) for (let r = 0; r < rows; r++) {
           const blue = r < k;
-          ctx.fillStyle = g.col(blue ? 'blue' : 'accent');
-          ctx.globalAlpha = blue ? 0.75 : 0.55;
+          ctx.fillStyle = g.col(blue ? 'blue' : 'accent'); ctx.globalAlpha = blue ? 0.75 : 0.55;
           ctx.fillRect(x0 + (k - 1) * s + 1, y0 - (r + 1) * s + 1, s - 2, s - 2);
         }
-      }
-      ctx.globalAlpha = 1;
-    },
-  });
-  MN.slider('#gauss-n', v => {
-    n = v; p.render();
-    document.getElementById('gauss-readout').textContent = `blue = 1 + … + ${n} = ${n * (n + 1) / 2},   rectangle = ${n} × ${n + 1} = ${n * (n + 1)}`;
-  });
-})();
+        ctx.globalAlpha = 1;
+      },
+    });
+    MN.slider('#gauss-n', v => {
+      n = v; p.render();
+      document.getElementById('gauss-readout').textContent = `blue = 1 + … + ${n} = ${n * (n + 1) / 2},   rectangle = ${n} × ${n + 1} = ${n * (n + 1)}`;
+    });
+  })();
 
-/* ---------- geometric partial sums ---------- */
-(function () {
-  let r = -0.9;
-  const N = 40;
-  const p = new MN.Plot(document.getElementById('geo-canvas'), {
-    x: [0, N + 1], y: [-1.5, 4], xlabel: 'n', ylabel: 'Sₙ',
-    draw(g) {
-      const pts = [];
-      let s = 0, t = 1;
-      for (let n = 1; n <= N; n++) { s += t; t *= r; pts.push([n, s]); }
-      if (Math.abs(r - 1) > 1e-9) g.hline(1 / (1 - r), { color: 'green', dash: [6, 5], width: 1.5 });
-      g.path(pts, { color: 'axis', width: 1 });
-      g.points(pts, { color: Math.abs(r) < 1 ? 'blue' : 'accent', r: 3 });
-    },
-  });
-  MN.slider('#geo-r', v => {
-    r = v; p.render();
-    const lim = Math.abs(r - 1) < 1e-9 ? '∞ (division by zero)' : (1 / (1 - r)).toFixed(4);
-    document.getElementById('geo-readout').textContent = `1/(1−r) = ${lim}` + (Math.abs(r) >= 1 ? '   (the partial sums do not converge to this)' : '');
-  }, v => v.toFixed(2));
-})();
-
-/* ---------- 2-adic bits settling ---------- */
-(function () {
-  const W = 24, MOD = 1n << 24n;
-  const mod = x => ((x % MOD) + MOD) % MOD;
-  const inv = a => { let x = a; for (let i = 0; i < 4; i++) x = mod(x * (2n - a * x)); return x; };
-  const SERIES = {
-    pow2: { term: k => 2n ** k, limit: mod(-1n), name: '−1' },
-    pow4: { term: k => 4n ** k, limit: mod(-inv(3n)), name: '−1/3' },
-    alt:  { term: k => (-2n) ** k, limit: inv(3n), name: '1/3' },
-    nat:  { term: k => k + 1n, limit: null, name: null },
-  };
-  const sel = document.getElementById('bits-series'), out = document.getElementById('bits-out'), ro = document.getElementById('bits-readout');
-  const bin = x => x.toString(2).padStart(W, '0');
-  const tz = x => { if (x === 0n) return W; let m = 0; while ((x & 1n) === 0n) { x >>= 1n; m++; } return m; };
-  let n = 10;
-  function draw() {
-    const S = SERIES[sel.value];
-    out.textContent = '';
-    const row = (label, bits, good, cls) => {
-      out.append(label);
-      if (good < W) { const s = document.createElement('span'); s.className = cls || ''; s.textContent = bits.slice(0, W - good); out.append(s); }
-      if (good > 0) { const s = document.createElement('span'); s.className = 'ok'; s.textContent = bits.slice(W - good); out.append(s); }
-      out.append('\n');
+  /* ---------- sigma: terms as bars, with an index shift ---------- */
+  (function () {
+    const F = {
+      k:   { f: k => k, tex: k => `${k}`, name: 'k' },
+      odd: { f: k => 2 * k - 1, tex: k => `${2 * k - 1}`, name: '2k − 1' },
+      sq:  { f: k => k * k, tex: k => `${k * k}`, name: 'k²' },
+      pow: { f: k => 2 ** k, tex: k => `${2 ** k}`, name: '2ᵏ' },
+      tel: { f: k => 1 / (k * (k + 1)), tex: k => `1/${k * (k + 1)}`, name: '1/(k(k+1))' },
     };
-    if (S.limit !== null) row(('limit ' + S.name).padEnd(12), bin(S.limit), 0, 'lim');
-    let sum = 0n, last = 0;
-    for (let k = 0; k < n; k++) {
-      sum += S.term(BigInt(k));
-      const m = S.limit === null ? 0 : tz(mod(sum) ^ S.limit);
-      last = m;
-      row(('S' + (k + 1)).padEnd(12), bin(mod(sum)), m);
+    const sel = document.getElementById('sg-f'), ro = document.getElementById('sg-readout');
+    let n = 5, s = 0;
+    const shifted = (name, s) => s === 0 ? name : name.replace(/k/g, s > 0 ? `(j+${s})` : `(j−${-s})`);
+    const plot = new MN.Plot(document.getElementById('sg-canvas'), {
+      grid: false, axes: false,
+      draw(g) {
+        pixels(g);
+        const T = F[sel.value], vals = []; for (let k = 1; k <= n; k++) vals.push(T.f(k));
+        const max = Math.max(...vals), bw = Math.min(60, (g.w - 40) / n), x0 = (g.w - bw * n) / 2, base = g.h - 40, H = g.h - 70;
+        vals.forEach((v, i) => {
+          const h = v / max * H, x = x0 + i * bw;
+          box(g, x + 3, base - h, bw - 6, h, 'blue', 0.55);
+          g.text(x + bw / 2, base - h - 9, T.tex(i + 1), { align: 'center', size: 11, color: 'ink' });
+          g.text(x + bw / 2, base + 13, (s === 0 ? 'k = ' : 'j = ') + (i + 1 - s), { align: 'center', size: 11, color: s === 0 ? 'muted' : 'accent' });
+        });
+      },
+    });
+    function update() {
+      const T = F[sel.value]; let tot = 0; for (let k = 1; k <= n; k++) tot += T.f(k);
+      const terms = []; for (let k = 1; k <= Math.min(n, 8); k++) terms.push(T.tex(k));
+      const lo = 1 - s, hi = n - s, v = s === 0 ? 'k' : 'j';
+      const total = sel.value === 'tel' ? `${n}/${n + 1}` : String(tot);
+      ro.textContent = `Σ from ${v} = ${lo} to ${hi} of ${shifted(T.name, s)}  =  ${terms.join(' + ')}${n > 8 ? ' + …' : ''}  =  ${total}`;
+      plot.render();
     }
-    if (S.limit === null) ro.textContent = 'No limit: the odd terms have size 1, so the low bits keep changing. Not even the last bit settles.';
-    else ro.textContent = `S${n} agrees with ${S.name} in the last ${Math.min(last, W)}${last >= W ? '+' : ''} bits, so its 2-adic distance to ${S.name} is at most 2^−${Math.min(last, W)}.`;
-  }
-  sel.addEventListener('change', draw);
-  MN.slider('#bits-n', v => { n = v; draw(); });
-})();
+    MN.slider('#sg-n', v => { n = v; update(); });
+    MN.slider('#sg-s', v => { s = v; update(); }, v => (v > 0 ? '+' : '') + v);
+    sel.addEventListener('change', update);
+  })();
 
-/* ---------- telescoping sum ---------- */
-(function () {
-  let n = 12;
-  const p = new MN.Plot(document.getElementById('tel-canvas'), {
-    x: [0, 61], y: [0, 1.15], xlabel: 'n', ylabel: 'Sₙ',
-    draw(g) {
-      g.hline(1, { color: 'green', dash: [6, 5], width: 1.5 });
-      const pts = [];
-      for (let k = 1; k <= n; k++) pts.push([k, 1 - 1 / (k + 1)]);
-      g.points(pts, { color: 'blue', r: 3 });
-    },
-  });
-  MN.slider('#tel-n', v => {
-    n = v; p.render();
-    document.getElementById('tel-readout').textContent = `S_${n} = 1 − 1/${n + 1} = ${(1 - 1 / (n + 1)).toFixed(5)}`;
-  });
+  /* ---------- geometric partial sums ---------- */
+  (function () {
+    let r = 0.5;
+    const N = 40;
+    const p = new MN.Plot(document.getElementById('geo-canvas'), {
+      x: [0, N + 1], y: [-1.5, 4], xlabel: 'n', ylabel: 'Sₙ',
+      draw(g) {
+        const pts = [];
+        let s = 0, t = 1;
+        for (let n = 1; n <= N; n++) { s += t; t *= r; pts.push([n, s]); }
+        if (Math.abs(r - 1) > 1e-9) g.hline(1 / (1 - r), { color: 'green', dash: [6, 5], width: 1.5 });
+        g.path(pts, { color: 'axis', width: 1 });
+        g.points(pts, { color: Math.abs(r) < 1 ? 'blue' : 'accent', r: 3 });
+      },
+    });
+    MN.slider('#geo-r', v => {
+      r = v; p.render();
+      const lim = Math.abs(r - 1) < 1e-9 ? '∞ (division by zero)' : (1 / (1 - r)).toFixed(4);
+      document.getElementById('geo-readout').textContent = `1/(1−r) = ${lim}` + (Math.abs(r) >= 1 ? '   (the partial sums do not converge to this)' : '');
+    }, v => v.toFixed(2));
+  })();
+
+  /* ---------- induction dominoes ---------- */
+  (function () {
+    const N = 13, baseIn = document.getElementById('dom-base'), gapIn = document.getElementById('dom-gap'), ro = document.getElementById('dom-readout');
+    let fallen = 0, t = 0, timer = null;   // fallen = how many dominoes are down (animated)
+    const target = () => !baseIn.checked ? 0 : (+gapIn.value ? +gapIn.value : N);
+    const plot = new MN.Plot(document.getElementById('dom-canvas'), {
+      grid: false, axes: false,
+      draw(g) {
+        pixels(g);
+        const c = g.ctx, gap = +gapIn.value, sp0 = (g.w - 60) / N, h = Math.min(80, sp0 * 1.5), sp = (g.w - 60 - 0.85 * h) / N, w = Math.min(12, sp * 0.3), base = g.h - 34;
+        c.save(); c.strokeStyle = g.col('axis'); c.lineWidth = 1; c.beginPath(); c.moveTo(20, base); c.lineTo(g.w - 20, base); c.stroke(); c.restore();
+        for (let i = 0; i < N; i++) {
+          const x = 30 + i * sp + sp / 2, down = i < fallen, partial = i === fallen && t > 0 && i < target();
+          const ang = down ? 1.0 : partial ? 1.0 * t : 0;
+          c.save(); c.translate(x + w / 2, base); c.rotate(ang);
+          c.fillStyle = g.col(down || partial ? 'accent' : 'blue'); c.globalAlpha = 0.8; c.fillRect(-w, -h, w, h); c.restore();
+          g.text(x, base + 16, String(i + 1), { align: 'center', size: 11, color: 'muted' });
+          if (gap && i === gap - 1) { g.text(x + sp / 2, base - h - 8, '✗ step', { align: 'center', size: 11, color: 'accent', bold: true }); }
+        }
+        if (baseIn.checked) g.text(30 + sp / 2 - w, base - h - 10, 'push ↘', { align: 'left', size: 11, color: 'green', bold: true });
+      },
+    });
+    function describe() {
+      const T = target(), gap = +gapIn.value;
+      ro.textContent = !baseIn.checked ? 'No base case: the step alone never starts the chain. Nothing is proved.'
+        : gap ? `P(1), …, P(${gap}) are proved, but the step from ${gap} to ${gap + 1} fails, so P(${gap + 1}) and everything after stays unproved.`
+        : `Base case and a step that works for every n: all P(n) fall, here shown up to n = ${N} (and forever).`;
+      return T;
+    }
+    function go() {
+      clearInterval(timer); fallen = 0; t = 0; const T = describe();
+      timer = setInterval(() => {
+        if (fallen >= T) { clearInterval(timer); t = 0; plot.render(); return; }
+        t += 0.25; if (t >= 1) { t = 0; fallen++; }
+        plot.render();
+      }, 30);
+    }
+    document.getElementById('dom-go').addEventListener('click', go);
+    [baseIn, gapIn].forEach(el => el.addEventListener('change', () => { clearInterval(timer); fallen = 0; t = 0; describe(); plot.render(); }));
+    describe();
+    // show the final state at load, so the figure is meaningful without clicking
+    fallen = target(); plot.render();
+  })();
+
+  /* ---------- telescoping: pieces tile the unit bar ---------- */
+  (function () {
+    let n = 5;
+    const ro = document.getElementById('tel-readout');
+    const COLORS = ['blue', 'accent', 'green', 'violet', 'pink'];
+    const plot = new MN.Plot(document.getElementById('tel-canvas'), {
+      grid: false, axes: false,
+      draw(g) {
+        pixels(g);
+        const L = 30, W = g.w - 60, y = 40, H = 50, X = t => L + t * W;
+        box(g, X(0), y, W, H, 'axis', 0.12);
+        for (let k = 1; k <= n; k++) {
+          const a = 1 - 1 / k, b = 1 - 1 / (k + 1);
+          box(g, X(a) + 0.5, y, (b - a) * W - 1, H, COLORS[(k - 1) % COLORS.length], 0.6);
+          if ((b - a) * W > 26) g.text((X(a) + X(b)) / 2, y + H / 2, `1/${k * (k + 1)}`, { align: 'center', size: 12, color: 'ink' });
+        }
+        const gx = X(1 - 1 / (n + 1));
+        g.text((gx + X(1)) / 2, y + H + 16, `gap 1/${n + 1}`, { align: 'center', size: 11, color: 'muted' });
+        [0, 0.5, 1].forEach(t => g.text(X(t), y - 10, String(t), { align: 'center', size: 11, color: 'muted' }));
+      },
+    });
+    MN.slider('#tel-n', v => {
+      n = v; plot.render();
+      ro.textContent = `S_${n} = 1 − 1/${n + 1} = ${n}/${n + 1} ≈ ${(1 - 1 / (n + 1)).toFixed(5)}`;
+    });
+  })();
+
+  /* ---------- difference tables ---------- */
+  (function () {
+    const fib = n => { let a = 1, b = 1; for (let i = 1; i < n; i++) [a, b] = [b, a + b]; return a; };
+    const SEQ = {
+      tri: n => n * (n + 1) / 2, sq: n => n * (n + 1) * (2 * n + 1) / 6, cube: n => (n * (n + 1) / 2) ** 2,
+      n4: n => n ** 4, pow: n => 2 ** n, fib,
+    };
+    const sel = document.getElementById('df-seq'), out = document.getElementById('df-table'), ro = document.getElementById('df-readout');
+    function update() {
+      let row = []; for (let n = 1; n <= 9; n++) row.push(SEQ[sel.value](n));
+      const rows = [row]; let constAt = -1;
+      for (let d = 1; d <= 6 && row.length > 1 && constAt < 0; d++) {
+        row = row.slice(1).map((v, i) => v - row[i]); rows.push(row);
+        if (row.length >= 2 && row.every(v => v === row[0]) && row[0] !== 0) constAt = d;
+      }
+      const label = d => d === 0 ? 'sequence' : 'Δ' + (d > 1 ? '⁰¹²³⁴⁵⁶'[d] : '');
+      out.innerHTML = '<table class="plain" style="margin:0;width:auto">' + rows.map((r, d) =>
+        `<tr><th style="text-align:left;padding-right:1.2em">${label(d)}</th>` + r.map(v => `<td style="padding:4px 10px${d === constAt ? ';color:var(--green);font-weight:650' : ''}">${v}</td>`).join('') + '</tr>').join('') + '</table>';
+      ro.textContent = constAt > 0 ? `The ${['', 'first', 'second', 'third', 'fourth', 'fifth', 'sixth'][constAt]} differences are constant, so this is a polynomial of degree ${constAt}.`
+        : 'No row becomes constant: this sequence is not a polynomial in n (it grows exponentially).';
+    }
+    sel.addEventListener('change', update); update();
+  })();
 })();
 </script>
 </body>

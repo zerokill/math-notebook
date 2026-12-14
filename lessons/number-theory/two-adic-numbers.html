@@ -1,0 +1,463 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Two’s complement and the 2-adic numbers · Math Notebook</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>∑</text></svg>">
+<link rel="stylesheet" href="../../assets/css/site.css">
+<script src="../../catalog.js"></script>
+<script src="../../assets/js/expr.js"></script>
+<script src="../../assets/js/site.js"></script>
+<script src="../../assets/js/plot.js"></script>
+</head>
+<body data-lesson="two-adic-numbers">
+<article class="lesson">
+
+<p>Plug $r = 2$ into the geometric-series formula $\sum r^k = \frac{1}{1-r}$ and it claims
+$$1 + 2 + 4 + 8 + \cdots = -1.$$
+That looks like nonsense: the left side is obviously infinite. Yet every processor you have ever programmed agrees with it. This lesson explains why the formula is
+right after all, once you measure size in a different way, and what that has to do with two’s complement, with the hex constant <code>0xAAAAAAAB</code> in compiled code,
+and with a whole new number system: the <strong>2-adic numbers</strong>.</p>
+
+<!-- ============================================================ -->
+<h2 id="register">The register already knows</h2>
+
+<p>Think of a car’s odometer showing <code>0000</code>. Roll it back by one kilometre and it shows <code>9999</code>. Roll it forward by one from <code>9999</code> and
+it shows <code>0000</code>: the carry runs off the left end and disappears. So on a 4-digit odometer, <code>9999</code> behaves exactly like $-1$:
+adding 1 to it gives 0.</p>
+
+<p>The same is true with more digits: on 6 digits, $-1$ is <code>999999</code>, and on 10 digits it is <code>9999999999</code>. The reading of $-1$ is “all nines, as far
+as the odometer goes”. In binary, the digit 9 becomes 1: $-1$ is <code>1111…1</code>. That is <strong>two’s complement</strong>.</p>
+
+<figure class="fig">
+  <div class="fig-controls">
+    <label>base <select id="odo-b"><option value="10">10</option><option value="2" selected>2</option></select></label>
+    <label>digits <input type="range" id="odo-n" min="3" max="16" value="8"></label><output for="odo-n"></output>
+    <label>value <input type="number" id="odo-v" value="-1" style="width:80px"></label>
+    <button type="button" id="odo-dn">− 1</button><button type="button" id="odo-up">+ 1</button>
+  </div>
+  <pre class="bits nomath" id="odo-out" style="font-size:26px; text-align:center; padding:18px 0"></pre>
+  <div class="readout" id="odo-readout"></div>
+  <figcaption>An odometer with a fixed number of digits. Negative values wrap around to the top. Change the number of digits: the low digits of a negative number never change; only more of the same digit appears on the left.</figcaption>
+</figure>
+
+<p>Now run the geometric sum in an $N$-bit register. Every result is taken modulo $2^N$, and the familiar trick gives</p>
+$$S_N = 1 + 2 + \cdots + 2^{N-1} = 2^N - 1 \equiv -1 \pmod{2^N}.$$
+<p>So in every word size the sum <em>is</em> $-1$:</p>
+<table class="plain">
+  <tr><th>bits $N$</th><th>$S_N$ in binary</th><th>unsigned</th><th>two’s complement</th></tr>
+  <tr><td>4</td><td><code>1111</code></td><td>15</td><td>−1</td></tr>
+  <tr><td>8</td><td><code>1111 1111</code></td><td>255</td><td>−1</td></tr>
+  <tr><td>16</td><td><code>1111 1111 1111 1111</code></td><td>65535</td><td>−1</td></tr>
+</table>
+<p>Look at what happens as terms are added: each new term $2^k$ only puts a new <code>1</code> on the left. The bits that are already there never change again.
+The low bits <em>settle</em>, and the pattern they settle on is the pattern of $-1$. That smells like convergence. To make it actual convergence we need a notion of
+distance in which “agrees in many low bits” means “close”.</p>
+
+<div class="box history" data-title="(two’s complement, 1945)">
+  <p>Early computers tried several ways to store negative numbers: a sign bit plus magnitude, or “ones’ complement” (flip all bits), which has two zeros, $+0$ and $-0$.
+  John von Neumann’s <em>First Draft of a Report on the EDVAC</em> (1945) proposed two’s complement, because the adder then needs no special case for signs: it is
+  just arithmetic modulo $2^N$. EDSAC (1949) used it, and today essentially every processor does.</p>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="ruler">A different ruler</h2>
+
+<p>The usual absolute value says a number is small when it is close to 0 on the number line. The <strong>2-adic</strong> absolute value says a number is small when it is
+divisible by a high power of 2. In binary: when it ends in many zeros.</p>
+
+<div class="box def" data-title="(2-adic absolute value)">
+  <p>Write a non-zero rational number as $x = 2^{v}\cdot\frac{a}{b}$ with $a, b$ odd. The exponent $v$ counts the factors of $2$ in $x$. Define
+  $$|x|_2 = 2^{-v}, \qquad |0|_2 = 0.$$</p>
+</div>
+
+<div class="box example">
+  <p>$|8|_2 = \tfrac18$, $\;|12|_2 = |4\cdot 3|_2 = \tfrac14$, $\;|7|_2 = 1$ (every odd number has size 1),
+  $\;|\tfrac12|_2 = 2$ (dividing by 2 makes a number <em>bigger</em>), $\;|1024|_2 = \tfrac{1}{1024}$.</p>
+  <p>So $1024$ is tiny and $\frac12$ is large. Everything is upside down compared to the usual ruler, and deliberately so.</p>
+</div>
+
+<p>The <strong>distance</strong> between two numbers is $|x - y|_2$. Two integers are close when their difference is divisible by a high power of 2, which is exactly when their
+binary expansions agree in many low bits. Close now means “same last digits” instead of “same first digits”.</p>
+
+<p>A good picture is a tree. Read a number’s bits from the right and walk down: the last bit chooses left (0) or right (1), the next bit chooses again, and so on.
+Two numbers are close when their paths stay together for a long time. The figure shows the partial sums of a series as paths in this tree.</p>
+
+<figure class="fig">
+  <div class="fig-controls">
+    <label>series <select id="tree-series">
+      <option value="pow2" selected>1 + 2 + 4 + 8 + ⋯</option>
+      <option value="pow4">1 + 4 + 16 + 64 + ⋯</option>
+      <option value="alt">1 − 2 + 4 − 8 + ⋯</option>
+      <option value="nat">1 + 2 + 3 + 4 + ⋯</option>
+    </select></label>
+    <label>terms <input type="range" id="tree-k" min="1" max="6" value="4"></label><output for="tree-k"></output>
+  </div>
+  <canvas id="tree-canvas" style="height:300px"></canvas>
+  <div class="readout" id="tree-readout"></div>
+  <figcaption>The binary tree of the last 6 bits (last bit at the top). Blue: the path of the latest partial sum; faint: earlier ones. Green: the path of the limit.
+  Agreeing for $m$ levels means a 2-adic distance of at most $2^{-m}$.</figcaption>
+</figure>
+
+<p>With this ruler the powers of two <em>shrink</em>: $|2^k|_2 = 2^{-k} \to 0$. So the partial sums of $1 + 2 + 4 + \cdots$ converge, in exactly the usual sense of the word,
+just with the new distance:</p>
+$$\big|S_N - (-1)\big|_2 = \big|2^N\big|_2 = 2^{-N} \longrightarrow 0 .$$
+
+<div class="tryit">
+  <div class="quiz" id="q-2adic-abs" data-answer="1/16">
+    <p>What is $|48|_2$?</p>
+    <div class="explain"><p>$48 = 16 \cdot 3 = 2^4\cdot 3$, so $|48|_2 = 2^{-4} = \tfrac{1}{16}$. In binary, $48$ = <code>110000</code>: four trailing zeros.</p></div>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="series">The 2-adic geometric series</h2>
+
+<p>The proof of the geometric-series formula never used anything special about the ordinary absolute value. It said: $S_N = \frac{1-r^N}{1-r}$, and if $r^N \to 0$ then
+$S_N \to \frac{1}{1-r}$. With the 2-adic ruler, $r^N \to 0$ whenever $|r|_2 &lt; 1$, that is, whenever $r$ is even. So the same proof, word for word, gives:</p>
+
+<div class="box thm" data-title="(the 2-adic geometric series)">
+  <p>If $|r|_2 &lt; 1$ (for an integer: if $r$ is even), then $\displaystyle\sum_{k=0}^{\infty} r^k = \frac{1}{1-r}$ in the 2-adic sense. In particular
+  $$1 + 2 + 4 + 8 + \cdots = -1, \qquad 1 + 4 + 16 + 64 + \cdots = -\tfrac13, \qquad 1 - 2 + 4 - 8 + \cdots = \tfrac13 .$$</p>
+</div>
+
+<p>The figure shows this happening bit by bit. Each row is a partial sum, as the lowest 24 bits of a register. Green digits already agree with the limit,
+and for each of the first three series the green block grows by about one digit per term.</p>
+
+<figure class="fig">
+  <div class="fig-controls">
+    <label>series <select id="bits-series">
+      <option value="pow2">1 + 2 + 4 + 8 + ⋯</option>
+      <option value="pow4">1 + 4 + 16 + 64 + ⋯</option>
+      <option value="alt">1 − 2 + 4 − 8 + ⋯</option>
+      <option value="nat">1 + 2 + 3 + 4 + ⋯</option>
+    </select></label>
+    <label>terms <input type="range" id="bits-n" min="1" max="24" value="10"></label><output for="bits-n"></output>
+  </div>
+  <pre class="bits nomath" id="bits-out"></pre>
+  <div class="readout" id="bits-readout"></div>
+  <figcaption>Agreeing in the last $m$ bits means 2-adic distance at most $2^{-m}$. A convergent series grows its green block steadily.</figcaption>
+</figure>
+
+<div class="box intuition">
+  <p>A two’s-complement register <em>is</em> a 2-adic number, cut off after $N$ digits. A 2-adic integer is a binary string
+  that is infinite to the <em>left</em>, like <code>…11111</code> or <code>…010101</code>, and arithmetic on it is ordinary
+  binary arithmetic with carries running off to the left forever. Hardware simply keeps the last $N$ digits. That is why
+  two’s complement works at all: it is the only way to represent $-1$ that is consistent for every word size.</p>
+  <p>It is the mirror image of $0.1111\ldots_2 = 1$: there the digits run off to the right and the ordinary distance
+  makes the tail negligible; here they run off to the left and the 2-adic distance does.</p>
+</div>
+
+<h3>And 1 + 2 + 3 + 4 + ⋯?</h3>
+<p>Pick the last series in either figure: the low bit keeps flipping and nothing settles. The reason is that every odd term has size $|n|_2 = 1$, so the terms do not shrink,
+and the partial sums keep jumping by a distance of 1. With the 2-adic ruler, a series converges <em>exactly</em> when its terms tend to 0 (see the deep dive below), and here
+they don’t. So the −1/12 needs a different idea: analytic continuation and smoothed sums, later on the path.</p>
+<p>What carries over is the lesson: a formula can be more fundamental than the sum it came from, and different honest ways of extending it agree. Analytic continuation of
+$\frac{1}{1-r}$ to $r = 2$ also gives $-1$, the same as the 2-adic limit. That kind of agreement is why mathematicians take $-\frac{1}{12}$ seriously.</p>
+
+<div class="tryit">
+  <div class="predict" id="pr-2adic-naturals">
+    <p>Before trying the last series in the figures: does $1 + 2 + 3 + 4 + \cdots$ converge 2-adically?</p>
+    <ol class="choices">
+      <li>Yes, to $-\tfrac{1}{12}$.</li>
+      <li>Yes, to $-1$.</li>
+      <li data-correct>No: its low bits never settle.</li>
+    </ol>
+    <div class="reveal">
+      <p>No: the odd terms have 2-adic size 1, so the partial sums keep moving by distance 1. In the bit figure, even the last bit flips forever ($1, 1, 0, 0, 1, 1, \dots$ for the sums $1, 3, 6, 10, 15, 21$).</p>
+    </div>
+  </div>
+
+  <div class="quiz" id="q-2adic-third" data-answer="1/3">
+    <p>The alternating series $1 - 2 + 4 - 8 + \cdots$ converges 2-adically. What is its sum?</p>
+    <div class="explain"><p>$\frac{1}{1-(-2)} = \frac13$. In bits: $\tfrac13 = $ <code>…10101011</code>, which is
+    <code>0xAB</code> in 8 bits and <code>0xAAAAAAAB</code> in 32 bits.</p></div>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="fractions">Fractions as bit strings, division as multiplication</h2>
+
+<p>Read the theorem backwards and it tells you the bits of fractions. $1 + 4 + 16 + \cdots$ sets every second bit, so
+$$-\tfrac13 = \;\ldots 010101_2 .$$
+Check it in 16 bits: <code>0x5555</code> $\times\, 3 =$ <code>0xFFFF</code> $= -1$ ✓. Every fraction with an <em>odd</em> denominator has such an expansion, and like decimal expansions
+of fractions they eventually repeat. Some more: $\frac13 = \ldots 1010\,1011$, $\;\frac15 = \ldots 1100\,1101$, $\;-\frac17 = \ldots 001\,001\,001$.</p>
+
+<p>Truncate such a number to 8 bits and you get a byte $x$ with $3x \equiv 1 \pmod{256}$: an <strong>inverse of 3</strong> in byte arithmetic. Multiplying by it
+<em>divides</em> by 3, exactly, whenever the division has no remainder.</p>
+
+<div class="box eng" data-title="(division by multiplication)">
+  <p>Compilers use exactly this. When <code>x</code> is known to be a multiple of 3, <code>x / 3</code> is compiled as
+  <code>x * 0xAAAAAAAB</code> in 32-bit arithmetic: multiplying by the 2-adic $\tfrac13$ is exact division,
+  and a multiply is far cheaper than a divide. Every odd number has such an inverse modulo $2^N$; even numbers
+  don’t, just as $|2|_2 &lt; 1$ means you cannot divide by 2 without leaving the 2-adic integers.</p>
+</div>
+
+<h3>Finding the inverse: Newton’s method, from the right</h3>
+<p>How do you compute the inverse $x$ of an odd number $a$? With Newton’s iteration for $1/a$, the same one used for floating-point division on hardware without a divider:</p>
+$$x \leftarrow x\,(2 - a x).$$
+<p>Why it works: if $ax \equiv 1 \pmod{2^k}$, write $ax = 1 - e$ with $e$ divisible by $2^k$. Then $a\cdot x(2 - ax) = (1-e)(1+e) = 1 - e^2$, and $e^2$ is divisible by $2^{2k}$.
+So the number of correct low bits <strong>doubles</strong> every step. A convenient start: for odd $a$, $a\cdot a \equiv 1 \pmod 8$, so $x_0 = a$ is already right in 3 bits.</p>
+
+<figure class="fig">
+  <div class="fig-controls">
+    <label>invert a = <select id="nw-a">
+      <option>3</option><option>5</option><option>7</option><option>9</option><option>11</option><option>255</option><option>12345</option><option>1000001</option>
+    </select></label>
+  </div>
+  <pre class="bits nomath" id="nw-out"></pre>
+  <div class="readout" id="nw-readout"></div>
+  <figcaption>Newton’s iteration in 32-bit arithmetic. Green: low bits that are already correct. Floating-point Newton gains correct digits from the left; this one gains them from the right.</figcaption>
+</figure>
+
+<div class="box history" data-title="(Hensel, 1897)">
+  <p>Kurt Hensel introduced the $p$-adic numbers in 1897, by analogy with power series: just as a function can be expanded around a point, $f = \sum c_k (x - a)^k$, a number
+  can be “expanded around a prime”, $\sum d_k p^k$. His lemma for solving equations digit by digit is the Newton iteration above. For decades the idea was seen as a
+  curiosity; today $p$-adic methods are central to number theory, and they were essential in the proof of Fermat’s Last Theorem.</p>
+</div>
+
+<div class="tryit">
+  <div class="quiz" id="q-byte-inverse" data-answer="171">
+    <p>In 8-bit unsigned arithmetic, which byte $x$ (give it in decimal) satisfies $3x = 1$, i.e. $3x \equiv 1 \pmod{256}$?</p>
+    <div class="hint"><p>It is the 8-bit truncation of the 2-adic number $\tfrac13 = \ldots 1010\,1011$.</p></div>
+    <div class="explain"><p><code>0xAB</code> $= 171$, and $3\cdot 171 = 513 = 2\cdot 256 + 1$. ✓</p></div>
+  </div>
+
+  <div class="quiz" id="q-newton-steps" data-answer="4">
+    <p>Starting from 3 correct bits, how many Newton steps does a full 32-bit inverse need?</p>
+    <div class="explain"><p>$3 \to 6 \to 12 \to 24 \to 48 \ge 32$: four steps, as in the figure. A 64-bit inverse needs five.</p></div>
+  </div>
+
+  <div class="lab" id="lab-2adic-inverse">
+    <p>Implement <code>inverse_mod(a, bits)</code> with Newton’s iteration, starting from <code>x = a</code> (3 correct bits). Then look at the 2-adic expansions of the fractions that the
+    starter code prints, and notice that they repeat.</p>
+    <script type="text/x-python" class="starter">
+      def inverse_mod(a, bits=32):
+          """Return x with a*x ≡ 1 (mod 2**bits), for odd a."""
+          mod = 2**bits
+          x = a              # already correct in the lowest 3 bits
+          # your code: apply x <- x*(2 - a*x) (mod 2**bits) until all bits are correct
+          return x % mod
+
+      print(hex(inverse_mod(3)), (3 * inverse_mod(3)) % 2**32)
+
+      def two_adic(p, q, bits=24):
+          """The lowest `bits` binary digits of the 2-adic number p/q (q odd)."""
+          return format((p * inverse_mod(q, bits)) % 2**bits, f'0{bits}b')
+
+      for p, q in [(-1, 1), (-1, 3), (1, 3), (1, 5), (-1, 7), (2, 3)]:
+          print(f"{p:>2}/{q} = ...{two_adic(p, q)}")
+    </script>
+    <script type="text/x-python" class="tests">
+      assert inverse_mod(3) == 0xAAAAAAAB, f"inverse_mod(3) should be 0xAAAAAAAB, got {hex(inverse_mod(3))}"
+      import random
+      for a in [1, 5, 7, 255, 2**31 - 1] + [random.randrange(1, 2**32, 2) for _ in range(50)]:
+          assert (a * inverse_mod(a)) % 2**32 == 1, f"wrong inverse for a = {a}"
+      assert (12345 * inverse_mod(12345, 64)) % 2**64 == 1, "it should also work for bits=64"
+    </script>
+    <script type="text/x-python" class="solution">
+      def inverse_mod(a, bits=32):
+          """Return x with a*x ≡ 1 (mod 2**bits), for odd a."""
+          mod = 2**bits
+          x, good = a, 3                 # 3 correct bits to start with
+          while good < bits:
+              x = (x * (2 - a * x)) % mod
+              good *= 2                  # 3 -> 6 -> 12 -> 24 -> 48
+          return x
+
+      print(hex(inverse_mod(3)), (3 * inverse_mod(3)) % 2**32)
+
+      def two_adic(p, q, bits=24):
+          """The lowest `bits` binary digits of the 2-adic number p/q (q odd)."""
+          return format((p * inverse_mod(q, bits)) % 2**bits, f'0{bits}b')
+
+      for p, q in [(-1, 1), (-1, 3), (1, 3), (1, 5), (-1, 7), (2, 3)]:
+          print(f"{p:>2}/{q} = ...{two_adic(p, q)}")
+    </script>
+  </div>
+
+  <div class="problem" id="p-2adic-seven" data-level="2">
+    <p>Find the 2-adic expansion of $-\tfrac17$ by hand, using a geometric series. Then verify your answer in 6-bit arithmetic.</p>
+    <div class="hint"><p>Write $-\tfrac17 = \frac{1}{1-8}$. Which power of two plays the role of $r$?</p></div>
+    <div class="hint"><p>$\frac{1}{1-8} = 1 + 8 + 64 + 512 + \cdots$. What do these terms look like in binary?</p></div>
+    <div class="solution">
+      <p>$-\tfrac17 = \frac{1}{1-8} = \sum_k 8^k$, and $8^k = 2^{3k}$ sets every third bit:
+      $-\tfrac17 = $ <code>…001001001</code>.</p>
+      <p>Check in 6 bits: <code>001001</code> $= 9$, and $7 \cdot 9 = 63 = 2^6 - 1 \equiv -1 \pmod{64}$, so $9 \equiv -\tfrac17$. ✓</p>
+    </div>
+  </div>
+</div>
+
+<details class="box deep">
+  <summary>Deep dive: a strange geometry, and why only two kinds of distance exist</summary>
+  <p>The 2-adic absolute value satisfies a <em>stronger</em> triangle inequality, the <strong>ultrametric</strong> inequality:
+  $$|x + y|_2 \le \max\big(|x|_2, |y|_2\big).$$
+  (If both $x$ and $y$ are divisible by $2^k$, so is $x+y$.) Strange consequences follow:</p>
+  <ul>
+    <li><strong>A series converges if and only if its terms tend to 0.</strong> The harmonic-series trap of real analysis
+    (terms $\to 0$ but the sum diverges) cannot happen. That is why $1+2+3+\cdots$ fails: its terms don’t go to 0.</li>
+    <li>Every triangle is isosceles, and every point inside a disc is its centre. (In the tree: a “disc” is a subtree, and any leaf in it can serve as the centre.)</li>
+  </ul>
+  <p>Nothing is special about 2: for each prime $p$ there is a $p$-adic absolute value and a number system $\mathbb{Q}_p$. <strong>Ostrowski’s theorem</strong> says these,
+  together with the ordinary absolute value, are essentially the <em>only</em> ways to measure size on $\mathbb{Q}$. The next lesson,
+  <a href="p-adic-numbers.html"><em>p-adic numbers</em></a>, develops this, and explains why base 8 and base 16 give the same 2-adic numbers while base 10 does something stranger.</p>
+</details>
+
+<!-- ============================================================ -->
+<h2 id="summary">Summary</h2>
+<ul>
+  <li>In an $N$-bit register, $1 + 2 + \cdots + 2^{N-1} = -1$ exactly, for every $N$: the low bits settle on the pattern of $-1$.</li>
+  <li>The 2-adic absolute value $|x|_2 = 2^{-v}$ makes numbers small when they are divisible by a high power of 2. Close means “same last bits”.</li>
+  <li>With it, $\sum r^k = \frac{1}{1-r}$ holds for even $r$: $1 + 2 + 4 + \cdots = -1$ is a genuine limit. Two’s complement is 2-adic arithmetic cut off after $N$ bits.</li>
+  <li>Fractions with odd denominators are infinite bit strings ($\frac13 = \ldots1011$); their truncations are the inverses compilers use to divide by multiplying. Newton’s iteration $x \leftarrow x(2 - ax)$ doubles the correct bits each step.</li>
+  <li>$1 + 2 + 3 + \cdots$ does not converge 2-adically: −1/12 needs another idea.</li>
+</ul>
+
+<section class="reading">
+  <h2 id="reading">Further reading</h2>
+  <ul>
+    <li><strong data-book="p-adic Numbers An Introduction Gouvea">Fernando Gouvêa, <em>p-adic Numbers: An Introduction</em></strong>, ch. 1 (“Apéritif”): a gentle, motivated first look at $p$-adic numbers, starting from exactly these expansions.</li>
+    <li><strong data-book="Hacker's Delight Henry Warren">Henry S. Warren, <em>Hacker’s Delight</em></strong>, ch. 10 “Integer division by constants”: how compilers turn division into multiplication by 2-adic inverses, including the Newton iteration.</li>
+    <li><strong>3Blue1Brown</strong>, <a href="https://www.youtube.com/watch?v=XFDM1ip5HdU">“What does it feel like to invent math?”</a> (video): the story of $1 + 2 + 4 + 8 + \cdots = -1$ and the 2-adic distance, told beautifully.</li>
+    <li>See the <a href="../../library.html">Library</a> for the full list.</li>
+  </ul>
+</section>
+
+</article>
+
+<script>
+(function () {
+  const pixels = g => Object.assign(g.v, { x0: 0, x1: g.w, y0: g.h, y1: 0 });
+
+  /* ---------- odometer ---------- */
+  (function () {
+    const bIn = document.getElementById('odo-b'), vIn = document.getElementById('odo-v'), out = document.getElementById('odo-out'), ro = document.getElementById('odo-readout');
+    let N = 8;
+    function update() {
+      const b = BigInt(+bIn.value), M = b ** BigInt(N), v = BigInt(Math.round(+vIn.value || 0));
+      const r = ((v % M) + M) % M;
+      const s = r.toString(+bIn.value).padStart(N, '0');
+      out.textContent = '';
+      const lead = s.match(/^(1+|9+|0+)/), L = lead && v < 0n ? lead[0].length : 0;
+      const a = document.createElement('span'); a.className = 'ok'; a.textContent = s.slice(0, L);
+      out.append(a, s.slice(L));
+      const signed = r >= M / 2n ? r - M : r;
+      ro.textContent = `reading: ${s}  ·  as an unsigned number ${r}  ·  read “${bIn.value === '2' ? 'two’s' : 'ten’s'} complement” style: ${signed}` +
+        (v !== signed ? `  (the value ${v} does not fit in ${N} digits and wrapped around)` : '');
+    }
+    MN.slider('#odo-n', v => { N = v; update(); });
+    bIn.addEventListener('change', update); vIn.addEventListener('input', update);
+    document.getElementById('odo-dn').onclick = () => { vIn.value = (+vIn.value || 0) - 1; update(); };
+    document.getElementById('odo-up').onclick = () => { vIn.value = (+vIn.value || 0) + 1; update(); };
+  })();
+
+  /* shared series definitions (BigInt), with limits as 24-bit patterns */
+  const W = 24, MOD = 1n << 24n;
+  const mod = x => ((x % MOD) + MOD) % MOD;
+  const inv = a => { let x = a; for (let i = 0; i < 4; i++) x = mod(x * (2n - a * x)); return x; };
+  const SERIES = {
+    pow2: { term: k => 2n ** k, limit: mod(-1n), name: '−1' },
+    pow4: { term: k => 4n ** k, limit: mod(-inv(3n)), name: '−1/3' },
+    alt:  { term: k => (-2n) ** k, limit: inv(3n), name: '1/3' },
+    nat:  { term: k => k + 1n, limit: null, name: null },
+  };
+  const tz = x => { if (x === 0n) return W; let m = 0; while ((x & 1n) === 0n) { x >>= 1n; m++; } return m; };
+
+  /* ---------- the 2-adic tree with partial sums ---------- */
+  (function () {
+    const sel = document.getElementById('tree-series'), ro = document.getElementById('tree-readout');
+    const D = 6;
+    let K = 4;
+    const bits = x => { const v = Number(mod(x) & 63n), out = []; for (let i = 0; i < D; i++) out.push((v >> i) & 1); return out; };
+    const xpos = (ds, d) => { let s = 0; for (let k = 0; k < d; k++) s += ds[k] * Math.pow(2, -(k + 1)); return s + Math.pow(2, -(d + 1)); };
+    const plot = new MN.Plot(document.getElementById('tree-canvas'), {
+      grid: false, axes: false,
+      draw(g) {
+        pixels(g);
+        const S = SERIES[sel.value], X = t => 50 + t * (g.w - 70), Y = d => 22 + d * (g.h - 44) / D;
+        const walk = (prefix, d) => { if (d === D) return; for (const c of [0, 1]) { const ch = prefix.concat([c]);
+          g.path([[X(xpos(prefix, d)), Y(d)], [X(xpos(ch, d + 1)), Y(d + 1)]], { color: 'axis', width: 1, alpha: 0.35 }); walk(ch, d + 1); } };
+        walk([], 0);
+        for (let d = 0; d < D; d++) g.text(8, (Y(d) + Y(d + 1)) / 2, `bit ${d}`, { size: 10, color: 'muted' });
+        const route = (ds, color, width, alpha) => { for (let d = 0; d < D; d++) g.path([[X(xpos(ds, d)), Y(d)], [X(xpos(ds, d + 1)), Y(d + 1)]], { color, width, alpha }); };
+        if (S.limit !== null) route(bits(S.limit), 'green', 6, 0.35);
+        let s = 0n;
+        for (let k = 0; k < K; k++) {
+          s += S.term(BigInt(k));
+          const last = k === K - 1;
+          route(bits(s), last ? 'blue' : 'blue', last ? 3 : 1.5, last ? 1 : 0.25 + 0.5 * k / K);
+          if (last) { const ds = bits(s); g.points([[X(xpos(ds, D)), Y(D)]], { color: 'blue', r: 5 }); g.text(X(xpos(ds, D)), Y(D) + 13, String(s), { align: 'center', size: 11, color: 'blue', bold: true }); }
+        }
+      },
+    });
+    function update() {
+      const S = SERIES[sel.value];
+      let s = 0n, sums = [];
+      for (let k = 0; k < K; k++) { s += S.term(BigInt(k)); sums.push(s); }
+      ro.textContent = S.limit === null
+        ? `Partial sums ${sums.join(', ')}: consecutive sums keep differing by an odd-sized jump somewhere, so the paths do not settle.`
+        : `Partial sums ${sums.join(', ')} → ${S.name}. The latest sum ${s} agrees with ${S.name} in its last ${Math.min(tz(mod(s) ^ S.limit), W)} bits: distance ≤ 2^−${Math.min(tz(mod(s) ^ S.limit), W)}.`;
+      plot.render();
+    }
+    MN.slider('#tree-k', v => { K = v; update(); });
+    sel.addEventListener('change', update);
+  })();
+
+  /* ---------- bits settling ---------- */
+  (function () {
+    const sel = document.getElementById('bits-series'), out = document.getElementById('bits-out'), ro = document.getElementById('bits-readout');
+    const bin = x => x.toString(2).padStart(W, '0');
+    let n = 10;
+    function draw() {
+      const S = SERIES[sel.value];
+      out.textContent = '';
+      const row = (label, bits, good, cls) => {
+        out.append(label);
+        if (good < W) { const s = document.createElement('span'); s.className = cls || ''; s.textContent = bits.slice(0, W - good); out.append(s); }
+        if (good > 0) { const s = document.createElement('span'); s.className = 'ok'; s.textContent = bits.slice(W - good); out.append(s); }
+        out.append('\n');
+      };
+      if (S.limit !== null) row(('limit ' + S.name).padEnd(12), bin(S.limit), 0, 'lim');
+      let sum = 0n, last = 0;
+      for (let k = 0; k < n; k++) {
+        sum += S.term(BigInt(k));
+        const m = S.limit === null ? 0 : tz(mod(sum) ^ S.limit);
+        last = m;
+        row(('S' + (k + 1)).padEnd(12), bin(mod(sum)), m);
+      }
+      if (S.limit === null) ro.textContent = 'No limit: the odd terms have size 1, so the low bits keep changing. Not even the last bit settles.';
+      else ro.textContent = `S${n} agrees with ${S.name} in the last ${Math.min(last, W)}${last >= W ? '+' : ''} bits, so its 2-adic distance to ${S.name} is at most 2^−${Math.min(last, W)}.`;
+    }
+    sel.addEventListener('change', draw);
+    MN.slider('#bits-n', v => { n = v; draw(); });
+  })();
+
+  /* ---------- Newton's iteration for the inverse mod 2^32 ---------- */
+  (function () {
+    const sel = document.getElementById('nw-a'), out = document.getElementById('nw-out'), ro = document.getElementById('nw-readout');
+    const B = 32, M = 1n << 32n, m = x => ((x % M) + M) % M;
+    function update() {
+      const a = BigInt(sel.value);
+      let truth = a; for (let i = 0; i < 6; i++) truth = m(truth * (2n - a * truth));
+      out.textContent = '';
+      let x = m(a); const counts = [];
+      for (let step = 0; step <= 5; step++) {
+        const good = Math.min(B, (() => { let d = x ^ truth, c = 0; if (d === 0n) return B; while ((d & 1n) === 0n) { d >>= 1n; c++; } return c; })());
+        counts.push(good);
+        const s = x.toString(2).padStart(B, '0');
+        out.append(`x${step}  `);
+        if (good < B) { const sp = document.createElement('span'); sp.textContent = s.slice(0, B - good); out.append(sp); }
+        const ok = document.createElement('span'); ok.className = 'ok'; ok.textContent = s.slice(B - good); out.append(ok);
+        out.append(`   ${good} bits\n`);
+        if (good >= B) break;
+        x = m(x * (2n - a * x));
+      }
+      ro.textContent = `Correct bits per step: ${counts.join(' → ')}.  Result: ${a}⁻¹ ≡ 0x${truth.toString(16).toUpperCase()} (mod 2³²); check: ${a} · 0x${truth.toString(16).toUpperCase()} ≡ ${m(a * truth)}.`;
+    }
+    sel.addEventListener('change', update); update();
+  })();
+})();
+</script>
+</body>
+</html>
