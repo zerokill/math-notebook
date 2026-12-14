@@ -284,3 +284,12 @@ pre.bits .lim { color: var(--muted); }
 .items li.detour .t > a, .items li.detour .t { font-weight: 450; }
 .goal-banner { font-size: 14px; color: var(--muted); margin-bottom: 10px; padding: 6px 12px; border-radius: 8px; background: var(--soft); display: inline-block; }
 .goal-banner .tag { margin-left: 8px; }
+
+/* "Try it": the exercises that close a section */
+.tryit { margin: 1.8em 0 2.4em; padding: 4px 18px 2px; border: 1px dashed var(--line); border-radius: 12px; }
+.tryit::before { content: "Try it"; display: block; margin: 10px 0 2px; font-size: 12.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+.tryit > .quiz, .tryit > .problem, .tryit > .predict, .tryit > .lab { margin: 1em 0; }
+/* small key-value readouts for calculator-style figures */
+.calc { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.calc td { padding: 3px 14px; border-top: 1px solid var(--line); }
+.calc td:first-child { color: var(--muted); width: 38%; }

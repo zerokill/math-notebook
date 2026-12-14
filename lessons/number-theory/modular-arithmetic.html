@@ -14,233 +14,341 @@
 <body data-lesson="modular-arithmetic">
 <article class="lesson">
 
-<p>You already do modular arithmetic every day: a clock wraps at 12, weekdays at 7, a <code>uint8</code> at 256, and an angle at 360°.
-This lesson turns that wrap-around into a number system of its own and shows how far it goes: Euclid’s 2300-year-old algorithm computes
-inverses, every integer splits into primes in exactly one way, Fermat’s little theorem says $a^{p-1} \equiv 1$, and those three facts
-together are RSA. Along the way you meet the <strong>prime fields</strong> $\mathbb{F}_p$: finite number systems in which you can divide.</p>
+<p>You already do modular arithmetic every day. A clock wraps around at 12, the weekdays at 7, an angle at 360° and a <code>uint8</code> at 256.
+This lesson turns that wrap-around into a number system of its own, and then follows it surprisingly far:</p>
+<ul>
+  <li>a 2300-year-old algorithm (Euclid’s) that tells you when you can <em>divide</em> in such a system, and how;</li>
+  <li>why every whole number splits into primes in exactly one way;</li>
+  <li><strong>prime fields</strong> $\mathbb{F}_p$: finite number systems in which all four operations work;</li>
+  <li>Fermat’s little theorem, the fast-power trick, and how those add up to RSA encryption;</li>
+  <li>the Chinese remainder theorem: why “mod 15” is just “mod 3 and mod 5 at the same time”.</li>
+</ul>
 
 <!-- ============================================================ -->
 <h2 id="congruences">Clock arithmetic</h2>
 
-<div class="box def" data-title="(congruence)">
-  <p>Fix a <strong>modulus</strong> $n \ge 2$. Two integers are <strong>congruent modulo $n$</strong>,
-  $$a \equiv b \pmod n,$$
-  when $n$ divides $a - b$. Equivalently: $a$ and $b$ leave the same remainder on division by $n$.</p>
-</div>
+<p>On a 12-hour clock, 5 hours after 9 o’clock is 2 o’clock: $9 + 5 = 14$, but the clock only shows the <em>remainder</em> after dividing by 12.
+Hours 2, 14, 26 and 38 all look the same on the clock face, because they differ by whole turns of 12. Modular arithmetic is the idea of
+treating such numbers as <em>equal</em> and calculating with them.</p>
 
-<p>So $17 \equiv 5 \pmod{12}$ (five o’clock), $-1 \equiv 6 \pmod 7$ (yesterday is “six days from now”), and $256 \equiv 0 \pmod{256}$ (the byte overflows to zero).
-Every integer is congruent to exactly one of $0, 1, \dots, n-1$, so arithmetic “mod $n$” has only $n$ different values. The set of them is written $\mathbb{Z}/n\mathbb{Z}$.</p>
+<p>A good way to picture it: wind the number line around a circle with $n$ positions, like a spring. The numbers $0, 1, 2, \dots$ spiral outwards,
+and every $n$ steps you are back above where you started. Numbers that land on the same spoke are <strong>congruent</strong>.</p>
 
-<div class="quiz" id="q-weekday" data-type="text" data-answer="saturday|sat|zaterdag">
-  <p>Today is Thursday. Which day of the week is it 100 days from now?</p>
-  <div class="hint"><p>Only $100 \bmod 7$ matters.</p></div>
-  <div class="explain"><p>$100 = 14\cdot 7 + 2$, so $100 \equiv 2 \pmod 7$: two days after Thursday, a Saturday.</p></div>
-</div>
-
-<p>The key fact is that you may <strong>reduce at any moment</strong>: if $a \equiv a'$ and $b \equiv b' \pmod n$, then</p>
-$$a + b \equiv a' + b', \qquad a\cdot b \equiv a' \cdot b' \pmod n.$$
-<p>(Proof of the product: $a'b' - ab = a'(b' - b) + b(a' - a)$, and both brackets are multiples of $n$.) This is what makes huge computations small.
-For the last digit of $7^{100}$, work modulo 10: $7^2 = 49 \equiv 9 \equiv -1$, so $7^4 \equiv (-1)^2 = 1$, and $7^{100} = (7^4)^{25} \equiv 1$.
-The last digit is 1, and you never wrote down a 85-digit number.</p>
-
-<div class="quiz" id="q-two-hundred" data-answer="2">
-  <p>What is $2^{100} \bmod 7$? (Hint: what is $2^3$ modulo 7?)</p>
-  <div class="explain"><p>$2^3 = 8 \equiv 1 \pmod 7$. Since $100 = 3\cdot 33 + 1$: $2^{100} = (2^3)^{33}\cdot 2 \equiv 1^{33}\cdot 2 = 2$.</p></div>
-</div>
-
-<div class="problem" id="p-nines" data-level="1">
-  <p>“Casting out nines”: a number is congruent modulo 9 to the sum of its digits. Explain why, and use it to check (or catch an error in) $1234 \times 5678 = 7006652$.</p>
-  <div class="hint"><p>What is $10 \bmod 9$? And then $10^k \bmod 9$?</p></div>
-  <div class="solution">
-    <p>$10 \equiv 1 \pmod 9$, so $10^k \equiv 1^k = 1$ for every $k$. A number $d_k\cdots d_1d_0 = \sum d_i 10^i \equiv \sum d_i \pmod 9$.</p>
-    <p>Check: $1234 \to 1+2+3+4 = 10 \equiv 1$, and $5678 \to 26 \equiv 8$, so the product should be $\equiv 1\cdot 8 = 8$.
-    And $7006652 \to 7+0+0+6+6+5+2 = 26 \equiv 8$ ✓. (The check catches most slips, but not swapped digits: a swap does not change the digit sum.)
-    The same trick with $10 \equiv -1 \pmod{11}$ gives the alternating digit sum test for 11.</p>
+<figure class="fig">
+  <div class="fig-controls">
+    <label>modulus n <input type="range" id="sp-n" min="2" max="16" step="1" value="12"></label><output for="sp-n"></output>
+    <label>highlight the spoke of <input type="number" id="sp-a" value="17" style="width:70px"></label>
   </div>
+  <canvas id="sp-canvas" style="height:380px"></canvas>
+  <div class="readout" id="sp-readout"></div>
+  <figcaption>The integers $0, 1, 2, \dots$ wound around $n$ spokes. Every number on a spoke has the same remainder mod $n$.
+  Try a negative number: it lands on a spoke too, because $-1$ is one step back from $0$.</figcaption>
+</figure>
+
+<div class="box def" data-title="(congruence)">
+  <p>Fix a <strong>modulus</strong> $n \ge 2$. Two integers $a$ and $b$ are <strong>congruent modulo $n$</strong>,
+  $$a \equiv b \pmod n,$$
+  when $n$ divides $a - b$. Equivalently: they leave the same remainder when divided by $n$ (they are on the same spoke).</p>
+</div>
+
+<p>Examples: $17 \equiv 5 \pmod{12}$ (five o’clock), $-1 \equiv 6 \pmod 7$ (yesterday is the same weekday as six days from now), and $256 \equiv 0 \pmod{256}$
+(a byte that overflows becomes zero). Every integer is congruent to exactly one of $0, 1, \dots, n-1$, so there are only $n$ different values
+(the $n$ spokes). That set of values is written $\mathbb{Z}/n\mathbb{Z}$, “the integers modulo $n$”.</p>
+
+<h3>Why it is useful: reduce whenever you like</h3>
+<p>The key fact is that you may replace a number by anything on the same spoke, at any moment of a calculation, and the final spoke does not change:
+if $a \equiv a'$ and $b \equiv b' \pmod n$, then</p>
+$$a + b \equiv a' + b' \qquad\text{and}\qquad a\cdot b \equiv a' \cdot b' \pmod n.$$
+<p>Why the product works: $a'b' - ab = a'(b' - b) + b(a' - a)$, and both brackets are multiples of $n$, so the whole difference is a multiple of $n$.</p>
+
+<div class="box example" data-title="(the last digit of 7¹⁰⁰)">
+  <p>The last digit of a number is its value mod 10. Work mod 10 the whole time:</p>
+  <p>$7^2 = 49 \equiv 9 \equiv -1$, so $7^4 = (7^2)^2 \equiv (-1)^2 = 1 \pmod{10}$.</p>
+  <p>Since $100 = 4\cdot 25$: $7^{100} = (7^4)^{25} \equiv 1^{25} = 1$. The last digit is <strong>1</strong>.</p>
+  <p>The number $7^{100}$ itself has 85 digits; we never needed any of them except the last.</p>
+</div>
+
+<div class="box history" data-title="(Gauss, 1801)">
+  <p>Remainders are as old as calendars, but the notation $a \equiv b \pmod n$ comes from Carl Friedrich Gauss. He introduced it on the first pages of
+  <em>Disquisitiones Arithmeticae</em> (1801), written when he was 21. He chose the symbol ≡ because congruence behaves so much like equality: you can add,
+  subtract and multiply both sides. That book turned number theory from a collection of tricks into a subject.</p>
 </div>
 
 <div class="box eng" data-title="(mod in code)">
   <p>Fixed-width integers <em>are</em> modular arithmetic: <code>uint32</code> addition and multiplication are exact modulo $2^{32}$, and two’s complement is just a
-  choice of representatives ($-1 \equiv 2^{32} - 1$; see the <a href="../discrete/sums-and-induction.html#two-adic">2-adic interlude</a>). Overflow is not a bug of the
-  arithmetic, only of your expectation that it is arithmetic in $\mathbb{Z}$.</p>
-  <p>Careful with negative numbers: in C, Java and JavaScript, <code>-7 % 3</code> is <code>-1</code> (the sign follows the dividend), while Python returns the
-  mathematician’s representative in $\{0, 1, 2\}$. Hash tables, ring buffers and <code>angle % 360</code> all bite on this.</p>
+  choice of which number to show on each spoke ($-1$ is shown as $2^{32} - 1$; see the <a href="../discrete/sums-and-induction.html#two-adic">2-adic interlude</a>).
+  Overflow is not a bug in the arithmetic, only in the expectation that it is arithmetic in $\mathbb{Z}$.</p>
+  <p>Careful with negative numbers: in C, Java and JavaScript, <code>-7 % 3</code> is <code>-1</code> (the sign follows the dividend). Python picks the
+  representative in $\{0, 1, 2\}$. Hash tables, ring buffers and <code>angle % 360</code> all bite on this.</p>
 </div>
 
-<div class="quiz" id="q-python-mod" data-answer="2">
-  <p>What does Python print for <code>-7 % 3</code>?</p>
-  <div class="explain"><p>$2$: Python picks the representative in $\{0, 1, 2\}$, and $-7 = -3\cdot 3 + 2$. Both answers are correct as congruences: $-1 \equiv 2 \pmod 3$.</p></div>
+<div class="tryit">
+  <div class="quiz" id="q-weekday" data-type="text" data-answer="saturday|sat|zaterdag">
+    <p>Today is Thursday. Which day of the week is it 100 days from now?</p>
+    <div class="hint"><p>Only $100 \bmod 7$ matters.</p></div>
+    <div class="explain"><p>$100 = 14\cdot 7 + 2$, so $100 \equiv 2 \pmod 7$: two days after Thursday, a Saturday.</p></div>
+  </div>
+
+  <div class="quiz" id="q-two-hundred" data-answer="2">
+    <p>What is $2^{100} \bmod 7$? (Start by finding a small power of 2 that is $\equiv 1$.)</p>
+    <div class="explain"><p>$2^3 = 8 \equiv 1 \pmod 7$. Since $100 = 3\cdot 33 + 1$: $2^{100} = (2^3)^{33}\cdot 2 \equiv 1^{33}\cdot 2 = 2$.</p></div>
+  </div>
+
+  <div class="quiz" id="q-python-mod" data-answer="2">
+    <p>What does Python print for <code>-7 % 3</code>?</p>
+    <div class="explain"><p>$2$, because $-7 = -3\cdot 3 + 2$. C would print $-1$. Both are on the same spoke: $-1 \equiv 2 \pmod 3$.</p></div>
+  </div>
+
+  <div class="problem" id="p-nines" data-level="1">
+    <p>“Casting out nines”: a number is congruent modulo 9 to the sum of its digits. Explain why, and use it to check $1234 \times 5678 = 7006652$.</p>
+    <div class="hint"><p>What is $10 \bmod 9$? And then $10^k \bmod 9$?</p></div>
+    <div class="solution">
+      <p>$10 \equiv 1 \pmod 9$, so $10^k \equiv 1^k = 1$ for every $k$. A number $d_k\cdots d_1d_0 = \sum d_i 10^i \equiv \sum d_i \cdot 1 = \sum d_i \pmod 9$.</p>
+      <p>Check: $1234 \to 1+2+3+4 = 10 \equiv 1$, and $5678 \to 26 \equiv 8$, so the product should be $\equiv 1\cdot 8 = 8$.
+      And $7006652 \to 7+0+0+6+6+5+2 = 26 \equiv 8$ ✓. The check catches most slips, but not swapped digits (a swap keeps the digit sum).
+      With $10 \equiv -1 \pmod{11}$ you get the alternating digit sum test for 11.</p>
+    </div>
+  </div>
 </div>
 
 <!-- ============================================================ -->
 <h2 id="gcd">Dividing: gcd and Euclid’s algorithm</h2>
 
-<p>Addition, subtraction and multiplication always work mod $n$. Division is the interesting one. To “divide by $a$” you need an <strong>inverse</strong>:
-a number $x$ with $a x \equiv 1 \pmod n$. Modulo 10, $3$ has the inverse $7$ ($3\cdot 7 = 21 \equiv 1$), but $2$ has none: $2x$ is even, and an even number never ends in a 1.
-The difference is a common factor, measured by the <strong>greatest common divisor</strong>.</p>
+<p>Addition, subtraction and multiplication always work mod $n$. Division is the interesting one. Dividing by $a$ means multiplying by an
+<strong>inverse</strong>: a number $x$ with $a\cdot x \equiv 1 \pmod n$. Sometimes it exists and sometimes it does not:</p>
+<ul>
+  <li>Mod 10, $3$ has the inverse $7$, because $3\cdot 7 = 21 \equiv 1$. So “dividing by 3” mod 10 means multiplying by 7.</li>
+  <li>Mod 10, $2$ has no inverse at all: $2x$ is always even, and an even number never ends in a 1.</li>
+</ul>
+<p>The figure shows the whole multiplication table mod $n$. A row contains a green 1 exactly when that number has an inverse. Rows with
+a red 0 somewhere (other than in the 0 column) are numbers that multiply with something non-zero to give 0.</p>
+
+<figure class="fig">
+  <div class="fig-controls">
+    <label>n <input type="range" id="mt-n" min="2" max="16" step="1" value="10"></label><output for="mt-n"></output>
+  </div>
+  <canvas id="mt-canvas" style="height:400px"></canvas>
+  <div class="readout" id="mt-readout"></div>
+  <figcaption>The multiplication table mod $n$: the cell in row $a$, column $b$ shows $a\cdot b \bmod n$.
+  Green: a 1 (an inverse pair). Red: a product that is 0 although neither factor is. Try a prime $n$ such as 7 or 13.</figcaption>
+</figure>
+
+<p>Look at which rows have a 1. Mod 10 it is $1, 3, 7, 9$, exactly the numbers that share no factor with 10. Mod 12 it is $1, 5, 7, 11$. And for a prime $n$, <em>every</em> row
+except 0 has one. The thing that decides it is the <strong>greatest common divisor</strong> $\gcd(a, n)$, the largest number dividing both.</p>
 
 <h3>Euclid’s algorithm</h3>
-<p>Any common divisor of $a$ and $b$ also divides $a - qb$, so $\gcd(a, b) = \gcd(b, a \bmod b)$. Repeat until the remainder is zero:</p>
+<p>How do you find $\gcd(1071, 462)$ without factoring? Euclid’s insight: any number that divides both $a$ and $b$ also divides $a - b$, and $a - 2b$,
+and in general the remainder $a \bmod b$. So $\gcd(a, b) = \gcd(b, a \bmod b)$, and the numbers keep shrinking:</p>
 $$\begin{aligned}
 1071 &= 2\cdot 462 + 147\\
 462 &= 3\cdot 147 + 21\\
 147 &= 7\cdot 21 + 0
 \end{aligned}$$
-<p>so $\gcd(1071, 462) = 21$. The numbers shrink at least as fast as the Fibonacci numbers grow backwards, so the algorithm takes about as many steps as the number has digits
-(times a small constant): it is fast even for 600-digit numbers.</p>
+<p>The last non-zero remainder, $21$, is the gcd. Geometrically: take a $1071 \times 462$ rectangle and keep cutting off the largest square that fits.
+First two $462$-squares, leaving a $147 \times 462$ strip; then three $147$-squares, leaving $147 \times 21$; then seven $21$-squares fit exactly.
+The last square size is the largest tile that fits <em>both</em> sides evenly, which is the gcd.</p>
 
-<div class="quiz" id="q-gcd" data-answer="2">
-  <p>Compute $\gcd(240, 46)$ with Euclid’s algorithm.</p>
-  <div class="explain"><p>$240 = 5\cdot46 + 10$, $\;46 = 4\cdot 10 + 6$, $\;10 = 1\cdot6 + 4$, $\;6 = 1\cdot 4 + 2$, $\;4 = 2\cdot 2 + 0$. So the gcd is $2$.</p></div>
+<figure class="fig">
+  <div class="fig-controls">
+    <label>a <input type="number" id="eu-a" value="1071" min="1" max="100000" style="width:90px"></label>
+    <label>b <input type="number" id="eu-b" value="462" min="1" max="100000" style="width:90px"></label>
+  </div>
+  <canvas id="eu-canvas" style="height:340px"></canvas>
+  <div class="readout" id="eu-readout"></div>
+  <figcaption>Euclid’s algorithm as square-cutting: each colour is one division step. The smallest squares have side $\gcd(a, b)$.
+  Try two consecutive Fibonacci numbers, such as 89 and 55, for the slowest possible case.</figcaption>
+</figure>
+
+<p>Each step at least halves the larger number every two steps, so the algorithm needs at most about $2\log_2$ of the input steps. It is fast even for numbers with
+hundreds of digits, which is why all of cryptography can use it.</p>
+
+<div class="box history" data-title="(Euclid, around 300 BC)">
+  <p>This is one of the oldest algorithms still in daily use. It appears in Book VII of Euclid’s <em>Elements</em>, described as repeatedly subtracting the smaller
+  length from the larger (“anthyphairesis”). The Greeks thought of numbers as lengths, so it really was about measuring two rods with a common unit. Knuth called it
+  “the granddaddy of all algorithms”.</p>
 </div>
+
+<h3>From the gcd to an inverse</h3>
+<p>Euclid’s algorithm gives more than the gcd. Run it backwards and you can write the gcd as a combination of $a$ and $b$:</p>
+$$\begin{aligned}
+21 &= 462 - 3\cdot 147 &&\text{(second line)}\\
+   &= 462 - 3\cdot(1071 - 2\cdot 462) &&\text{(substitute } 147 = 1071 - 2\cdot 462\text{)}\\
+   &= 7\cdot 462 - 3\cdot 1071.
+\end{aligned}$$
+<p>Check: $3234 - 3213 = 21$ ✓.</p>
 
 <div class="box thm" data-title="(Bézout’s identity)">
-  <p>For any integers $a, b$ there are integers $x, y$ with
-  $$a x + b y = \gcd(a, b).$$
-  Running Euclid’s algorithm while keeping track of how each remainder is built from $a$ and $b$ (the <strong>extended</strong> Euclidean algorithm) finds them.</p>
+  <p>For any integers $a, b$ there are integers $x, y$ with $a x + b y = \gcd(a, b)$. The <strong>extended Euclidean algorithm</strong> (the back-substitution above) finds them.</p>
 </div>
 
-<p>For example $1071\cdot(-3) + 462\cdot 7 = -3213 + 3234 = 21$. Bézout is the bridge to inverses: if $\gcd(a, n) = 1$ then $ax + ny = 1$, and reading this modulo $n$
-gives $ax \equiv 1$. So</p>
+<p>Now take $\gcd(a, n) = 1$. Bézout gives $ax + ny = 1$. Reduce that equation mod $n$: the term $ny$ is a multiple of $n$, so it disappears, and $ax \equiv 1$.
+The $x$ from Bézout <em>is</em> the inverse.</p>
+
+<div class="box example" data-title="(the inverse of 17 mod 60)">
+  <p>Forwards: $60 = 3\cdot 17 + 9$, $\;17 = 1\cdot 9 + 8$, $\;9 = 1\cdot 8 + 1$.</p>
+  <p>Backwards: $1 = 9 - 8 = 9 - (17 - 9) = 2\cdot 9 - 17 = 2\cdot(60 - 3\cdot 17) - 17 = 2\cdot 60 - 7\cdot 17$.</p>
+  <p>So $17\cdot(-7) \equiv 1 \pmod{60}$, and $-7 \equiv 53$. Check: $17 \cdot 53 = 901 = 15\cdot 60 + 1$ ✓.</p>
+</div>
 
 <div class="box thm" data-title="(inverses mod n)">
-  <p>$a$ has an inverse modulo $n$ exactly when $\gcd(a, n) = 1$. The extended Euclidean algorithm computes it.</p>
+  <p>$a$ has an inverse modulo $n$ exactly when $\gcd(a, n) = 1$.</p>
 </div>
+<p>The other direction is the even-numbers argument from above: if $d = \gcd(a,n) &gt; 1$, then $ax$ is always a multiple of $d$, and so is everything on its spoke,
+so it can never be $\equiv 1$. In the table those are exactly the rows without a green cell.</p>
 
-<p>(If $\gcd(a,n) = d &gt; 1$, then $ax$ is always a multiple of $d$, and so is every number congruent to it mod $n$. Then $ax \equiv 1$ is impossible.)</p>
+<div class="tryit">
+  <div class="quiz" id="q-gcd" data-answer="2">
+    <p>Compute $\gcd(240, 46)$ with Euclid’s algorithm. (Check your steps with the square-cutting figure.)</p>
+    <div class="explain"><p>$240 = 5\cdot46 + 10$, $\;46 = 4\cdot 10 + 6$, $\;10 = 1\cdot6 + 4$, $\;6 = 1\cdot 4 + 2$, $\;4 = 2\cdot 2 + 0$. So the gcd is $2$.</p></div>
+  </div>
 
-<div class="lab" id="lab-egcd">
-  <p>Implement the extended Euclidean algorithm <code>egcd(a, b)</code> returning <code>(g, x, y)</code> with <code>a*x + b*y == g == gcd(a, b)</code>, and use it for
-  <code>inverse(a, n)</code>. Recursion is the shortest route: if <code>egcd(b, a % b)</code> gives <code>b*x + (a % b)*y = g</code>, substitute <code>a % b = a - (a//b)*b</code> and regroup.</p>
-  <script type="text/x-python" class="starter">
-    def egcd(a, b):
-        """Return (g, x, y) with a*x + b*y == g == gcd(a, b)."""
-        if b == 0:
-            return (a, 1, 0)
-        # your code: call egcd(b, a % b) and rewrite its answer in terms of a and b
-        return (a, 1, 0)
+  <div class="quiz" id="q-inverse" data-answer="5">
+    <p>Find the inverse of $13$ modulo $64$: the $x \in \{0,\dots,63\}$ with $13x \equiv 1 \pmod{64}$.</p>
+    <div class="explain"><p>$13 \cdot 5 = 65 = 64 + 1$, so $x = 5$. (Odd numbers always have inverses modulo a power of 2; that is the 2-adic inverse from the interlude, cut to 6 bits.)</p></div>
+  </div>
 
-    def inverse(a, n):
-        """The x in 0..n-1 with a*x ≡ 1 (mod n); raise ValueError if there is none."""
-        g, x, y = egcd(a, n)
-        if g != 1:
-            raise ValueError(f"{a} has no inverse mod {n}: gcd = {g}")
-        return x % n
+  <div class="lab" id="lab-egcd">
+    <p>Implement the extended Euclidean algorithm <code>egcd(a, b)</code> returning <code>(g, x, y)</code> with <code>a*x + b*y == g == gcd(a, b)</code>, and use it for
+    <code>inverse(a, n)</code>. Recursion is the shortest route: if <code>egcd(b, a % b)</code> gives <code>b*x + (a % b)*y = g</code>, substitute <code>a % b = a - (a//b)*b</code> and regroup.</p>
+    <script type="text/x-python" class="starter">
+      def egcd(a, b):
+          """Return (g, x, y) with a*x + b*y == g == gcd(a, b)."""
+          if b == 0:
+              return (a, 1, 0)
+          # your code: call egcd(b, a % b) and rewrite its answer in terms of a and b
+          return (a, 1, 0)
 
-    print(egcd(1071, 462))   # expect (21, -3, 7)
-    print(inverse(17, 60))   # expect 53, since 17·53 = 901 = 15·60 + 1
-    print([inverse(a, 7) for a in range(1, 7)])
-  </script>
-  <script type="text/x-python" class="tests">
-    from math import gcd
-    import random
-    assert egcd(1071, 462)[0] == 21, "gcd(1071, 462) should be 21"
-    for _ in range(300):
-        a, b = random.randint(0, 10**6), random.randint(1, 10**6)
-        g, x, y = egcd(a, b)
-        assert g == gcd(a, b), f"egcd({a}, {b}) gave g = {g}, expected {gcd(a, b)}"
-        assert a * x + b * y == g, f"egcd({a}, {b}): {a}·{x} + {b}·{y} ≠ {g}"
-    assert inverse(17, 60) == 53
-    assert [inverse(a, 7) for a in range(1, 7)] == [1, 4, 5, 2, 3, 6]
-    for _ in range(100):
-        n = random.randint(2, 10**5); a = random.randint(1, n - 1)
-        if gcd(a, n) == 1:
-            assert a * inverse(a, n) % n == 1, f"inverse({a}, {n}) is wrong"
-  </script>
-  <script type="text/x-python" class="solution">
-    def egcd(a, b):
-        """Return (g, x, y) with a*x + b*y == g == gcd(a, b)."""
-        if b == 0:
-            return (a, 1, 0)
-        g, x, y = egcd(b, a % b)          # b*x + (a % b)*y == g
-        return (g, y, x - (a // b) * y)   # since a % b == a - (a//b)*b
+      def inverse(a, n):
+          """The x in 0..n-1 with a*x ≡ 1 (mod n); raise ValueError if there is none."""
+          g, x, y = egcd(a, n)
+          if g != 1:
+              raise ValueError(f"{a} has no inverse mod {n}: gcd = {g}")
+          return x % n
 
-    def inverse(a, n):
-        """The x in 0..n-1 with a*x ≡ 1 (mod n); raise ValueError if there is none."""
-        g, x, y = egcd(a, n)
-        if g != 1:
-            raise ValueError(f"{a} has no inverse mod {n}: gcd = {g}")
-        return x % n
+      print(egcd(1071, 462))   # expect (21, -3, 7)
+      print(inverse(17, 60))   # expect 53, since 17·53 = 901 = 15·60 + 1
+      print([inverse(a, 7) for a in range(1, 7)])
+    </script>
+    <script type="text/x-python" class="tests">
+      from math import gcd
+      import random
+      assert egcd(1071, 462)[0] == 21, "gcd(1071, 462) should be 21"
+      for _ in range(300):
+          a, b = random.randint(0, 10**6), random.randint(1, 10**6)
+          g, x, y = egcd(a, b)
+          assert g == gcd(a, b), f"egcd({a}, {b}) gave g = {g}, expected {gcd(a, b)}"
+          assert a * x + b * y == g, f"egcd({a}, {b}): {a}·{x} + {b}·{y} ≠ {g}"
+      assert inverse(17, 60) == 53
+      assert [inverse(a, 7) for a in range(1, 7)] == [1, 4, 5, 2, 3, 6]
+      for _ in range(100):
+          n = random.randint(2, 10**5); a = random.randint(1, n - 1)
+          if gcd(a, n) == 1:
+              assert a * inverse(a, n) % n == 1, f"inverse({a}, {n}) is wrong"
+    </script>
+    <script type="text/x-python" class="solution">
+      def egcd(a, b):
+          """Return (g, x, y) with a*x + b*y == g == gcd(a, b)."""
+          if b == 0:
+              return (a, 1, 0)
+          g, x, y = egcd(b, a % b)          # b*x + (a % b)*y == g
+          return (g, y, x - (a // b) * y)   # since a % b == a - (a//b)*b
 
-    print(egcd(1071, 462))   # expect (21, -3, 7)
-    print(inverse(17, 60))   # expect 53, since 17·53 = 901 = 15·60 + 1
-    print([inverse(a, 7) for a in range(1, 7)])
-  </script>
-</div>
+      def inverse(a, n):
+          """The x in 0..n-1 with a*x ≡ 1 (mod n); raise ValueError if there is none."""
+          g, x, y = egcd(a, n)
+          if g != 1:
+              raise ValueError(f"{a} has no inverse mod {n}: gcd = {g}")
+          return x % n
 
-<div class="quiz" id="q-inverse" data-answer="5">
-  <p>Find the inverse of $13$ modulo $64$: the $x \in \{0,\dots,63\}$ with $13x \equiv 1 \pmod{64}$.</p>
-  <div class="explain"><p>$13 \cdot 5 = 65 = 64 + 1$, so $x = 5$. (Odd numbers always have inverses modulo a power of 2; that is the 2-adic inverse from the interlude, cut to 6 bits.)</p></div>
+      print(egcd(1071, 462))   # expect (21, -3, 7)
+      print(inverse(17, 60))   # expect 53, since 17·53 = 901 = 15·60 + 1
+      print([inverse(a, 7) for a in range(1, 7)])
+    </script>
+  </div>
 </div>
 
 <!-- ============================================================ -->
 <h2 id="primes">Primes and unique factorisation</h2>
 
-<p>A <strong>prime</strong> is an integer $p \ge 2$ whose only positive divisors are $1$ and $p$. For a prime, $\gcd(a, p) = 1$ unless $p \mid a$, which gives the
-crucial property of primes:</p>
+<p>A <strong>prime</strong> is a whole number $p \ge 2$ whose only positive divisors are $1$ and $p$: 2, 3, 5, 7, 11, 13, … Any other number $\ge 2$ can be split
+into smaller factors, and those again, until only primes are left. The figure does exactly that, choosing a <em>random</em> split at every step.
+Press the button a few times and watch the tree change while the leaves at the bottom stay the same.</p>
+
+<figure class="fig">
+  <div class="fig-controls">
+    <label>n <input type="number" id="ft-n" value="360" min="2" max="1000000" style="width:100px"></label>
+    <button type="button" id="ft-again" class="btn">another tree</button>
+  </div>
+  <canvas id="ft-canvas" style="height:320px"></canvas>
+  <div class="readout" id="ft-readout"></div>
+  <figcaption>A factor tree with random splits. The shape depends on your choices; the multiset of primes at the leaves never does.</figcaption>
+</figure>
+
+<div class="box thm" data-title="(fundamental theorem of arithmetic)">
+  <p>Every integer $n \ge 2$ is a product of primes, and this factorisation is unique apart from the order of the factors.</p>
+</div>
+
+<p>The existence part is the tree. Uniqueness is the surprising part, and it rests on one property of primes that follows from the previous section:</p>
 
 <div class="box thm" data-title="(Euclid’s lemma)">
   <p>If a prime $p$ divides a product $ab$, then $p$ divides $a$ or $p$ divides $b$.</p>
 </div>
 
-<div class="problem" id="p-euclid-lemma" data-level="2">
-  <p>Prove Euclid’s lemma using Bézout’s identity. Then show by an example that it fails for a non-prime: find $n, a, b$ with $n \mid ab$ but $n \nmid a$ and $n \nmid b$.</p>
-  <div class="hint"><p>Suppose $p \nmid a$. Then $\gcd(a, p) = 1$, so $ax + py = 1$ for some integers $x, y$. Multiply this equation by $b$.</p></div>
-  <div class="solution">
-    <p>Suppose $p \mid ab$ and $p \nmid a$. Since $p$ is prime, $\gcd(a, p) = 1$, so $ax + py = 1$. Multiply by $b$:
-    $$b = (ab)x + p(by).$$
-    Both terms on the right are multiples of $p$ (the first because $p \mid ab$), so $p \mid b$. $\blacksquare$</p>
-    <p>Counterexample: $n = 10$, $a = 2$, $b = 5$. Then $10 \mid 10 = ab$, but $10$ divides neither factor. In the language of the next section: modulo 10, $2\cdot 5 \equiv 0$
-    with neither factor $\equiv 0$.</p>
-  </div>
-</div>
+<p>(Proof idea: if $p$ does not divide $a$, then $\gcd(a,p) = 1$ and $a$ has an inverse mod $p$. Multiply $ab \equiv 0$ by that inverse and you get $b \equiv 0$.)
+With it, uniqueness is a matter of cancelling: if $p_1p_2\cdots p_r = q_1q_2\cdots q_s$, then $p_1$ divides the right side, so it divides one of the $q_j$,
+so it <em>equals</em> that $q_j$ (both are primes). Cancel the pair and repeat.</p>
 
-<div class="box thm" data-title="(fundamental theorem of arithmetic)">
-  <p>Every integer $n \ge 2$ is a product of primes, and this factorisation is unique up to the order of the factors.</p>
-</div>
-
-<p><em>Existence</em> is easy: if $n$ is not prime, split it into two smaller factors and repeat. <em>Uniqueness</em> is where Euclid’s lemma comes in: if
-$p_1p_2\cdots p_r = q_1q_2\cdots q_s$, then $p_1$ divides the right side, so it divides some $q_j$, so it <em>equals</em> that $q_j$. Cancel the pair and repeat.</p>
+<p>For non-primes this fails: $10$ divides $2\cdot 5$ without dividing $2$ or $5$. In the multiplication table mod 10, that is the red cell at row 2, column 5.</p>
 
 <div class="box intuition">
-  <p>Unique factorisation is what makes primes the “atoms” of multiplication, and it is the engine behind the <a href="../../index.html">−1/12 goal</a>:
-  Euler’s product formula $\sum_n n^{-s} = \prod_p (1 - p^{-s})^{-1}$ works precisely because expanding the product produces every $n$ exactly once.</p>
+  <p>Unique factorisation is what makes primes the “atoms” of multiplication, and it is the engine behind the −1/12 goal:
+  Euler’s product formula $\sum_n n^{-s} = \prod_p (1 - p^{-s})^{-1}$ works because multiplying out the product produces every $n$ exactly once, once per factorisation.</p>
+</div>
+
+<div class="box history" data-title="(Euclid, and a broken proof of Fermat’s Last Theorem)">
+  <p>Euclid’s <em>Elements</em> already contains the lemma (Book VII) and the infinitude of primes (Book IX), but the first full statement and proof of unique
+  factorisation came only with Gauss in 1801. It seemed too obvious to need one. In 1847 Gabriel Lamé announced a proof of Fermat’s Last Theorem that silently assumed
+  unique factorisation in number systems like $a + b\zeta$ (with $\zeta$ a root of unity). Ernst Kummer had already shown that it fails there. Repairing it led to Kummer’s
+  “ideal numbers” and, through Dedekind, to modern algebra.</p>
 </div>
 
 <details class="box deep">
   <summary>Deep dive: a number system where factorisation is not unique</summary>
-  <p>Uniqueness is a theorem, not a triviality. In the numbers $a + b\sqrt{-5}$ (with $a, b$ integers),
+  <p>In the numbers $a + b\sqrt{-5}$ (with $a, b$ integers),
   $$6 = 2\cdot 3 = \big(1 + \sqrt{-5}\big)\big(1 - \sqrt{-5}\big),$$
-  and none of these four factors can be split further. Euclid’s lemma fails there: $2$ divides the product $(1+\sqrt{-5})(1-\sqrt{-5})$ but neither factor.
-  In the 1840s this broke several claimed proofs of Fermat’s Last Theorem, and the repair (Kummer’s “ideal numbers”, Dedekind’s ideals) grew into algebraic number theory.</p>
+  and none of these four factors can be split further. Euclid’s lemma fails: $2$ divides the product $(1+\sqrt{-5})(1-\sqrt{-5})$ but neither factor.
+  So unique factorisation in $\mathbb{Z}$ is a real theorem, and it depends on having Euclid’s algorithm available.</p>
 </details>
+
+<div class="tryit">
+  <div class="problem" id="p-euclid-lemma" data-level="2">
+    <p>Write out the proof of Euclid’s lemma using Bézout’s identity instead of “inverse mod $p$”. Then give an example showing it fails for a non-prime $n$:
+    $n \mid ab$ but $n \nmid a$ and $n \nmid b$.</p>
+    <div class="hint"><p>Suppose $p \nmid a$. Then $\gcd(a, p) = 1$, so $ax + py = 1$ for some integers $x, y$. Multiply this equation by $b$.</p></div>
+    <div class="solution">
+      <p>Suppose $p \mid ab$ and $p \nmid a$. Since $p$ is prime, $\gcd(a, p) = 1$, so $ax + py = 1$. Multiply by $b$:
+      $$b = (ab)x + p(by).$$
+      Both terms on the right are multiples of $p$ (the first because $p \mid ab$), so $p \mid b$. $\blacksquare$</p>
+      <p>Counterexample: $n = 10$, $a = 2$, $b = 5$. Then $10 \mid 10 = ab$, but $10$ divides neither factor.</p>
+    </div>
+  </div>
+</div>
 
 <!-- ============================================================ -->
 <h2 id="prime-fields">Prime fields: where you can divide</h2>
 
-<p>Combine the two previous sections. Modulo a prime $p$, every $a \not\equiv 0$ has $\gcd(a, p) = 1$, so every non-zero element has an inverse.</p>
+<p>Put the two previous sections together. If $p$ is prime, then every $a$ between $1$ and $p-1$ has $\gcd(a, p) = 1$, so <em>every non-zero number has an inverse</em>.
+Mod a prime, you can add, subtract, multiply and divide (by anything except 0), just like with fractions.</p>
 
-<div class="box def" data-title="(prime field)">
-  <p>For a prime $p$, the numbers $\{0, 1, \dots, p-1\}$ with addition and multiplication modulo $p$ form the <strong>prime field</strong>
-  $\mathbb{F}_p = \mathbb{Z}/p\mathbb{Z}$. A <strong>field</strong> is any number system where $+, -, \times$ and division by non-zero elements all work with the usual rules
-  (like $\mathbb{Q}$, $\mathbb{R}$ and $\mathbb{C}$). $\mathbb{F}_p$ is a field with only $p$ elements.</p>
+<div class="box def" data-title="(field, prime field)">
+  <p>A <strong>field</strong> is a number system in which $+$, $-$, $\times$ and division by non-zero elements all work and obey the familiar rules
+  ($a(b + c) = ab + ac$, $ab = ba$, …). $\mathbb{Q}$, $\mathbb{R}$ and $\mathbb{C}$ are fields; $\mathbb{Z}$ is not, because $\frac12$ is not an integer.</p>
+  <p>For a prime $p$, the numbers $0, 1, \dots, p-1$ with arithmetic mod $p$ form the <strong>prime field</strong> $\mathbb{F}_p$: a field with only $p$ elements.</p>
 </div>
 
-<p>The picture below shows multiplication by $a$ as a map on the $n$ points of a clock: each point $x$ is joined to $a\cdot x \bmod n$.
-When every point is hit exactly once, multiplication by $a$ can be undone, and $a$ has an inverse.</p>
-
-<div class="predict" id="pr-times-four">
-  <p>Modulo $n = 10$, multiplication by $a = 4$ sends $0, 1, 2, \dots, 9$ to $0, 4, 8, 2, 6, 0, 4, \dots$ Which values get hit?</p>
-  <ol class="choices">
-    <li>All ten, in some other order.</li>
-    <li data-correct>Only the even ones, each twice.</li>
-    <li>Only multiples of 4.</li>
-  </ol>
-  <div class="reveal">
-    <p>Only $0, 2, 4, 6, 8$: $4x$ is always even, and reducing mod 10 keeps it even. Since $\gcd(4, 10) = 2$, multiplication by $4$ squashes the clock onto its
-    multiples of 2, two-to-one, and cannot be undone. Set the figure to $n = 10$, $a = 4$ to see it, then try $a = 3$, and then any $a$ with a prime $n$.</p>
-  </div>
-</div>
+<p>Here is another way to see it. Draw the $n$ values on a clock and, for a fixed $a$, connect each $x$ to $a\cdot x \bmod n$.
+If every point is hit exactly once, multiplication by $a$ just shuffles the clock, and a shuffle can be undone: that undoing is multiplication by $a^{-1}$.
+If some points are never hit, information is lost and nothing can undo it.</p>
 
 <figure class="fig">
   <div class="fig-controls">
@@ -249,210 +357,319 @@ When every point is hit exactly once, multiplication by $a$ can be undone, and $
   </div>
   <canvas id="clk-canvas" style="height:360px"></canvas>
   <div class="readout" id="clk-readout"></div>
-  <figcaption>Multiplication by $a$ modulo $n$: a chord from each $x$ to $a x \bmod n$. Filled dots are hit, hollow red dots are never reached.</figcaption>
+  <figcaption>Multiplication by $a$ modulo $n$: a chord from each $x$ to $a x \bmod n$. Filled dots are hit; hollow red dots are never reached.
+  With $n = 10$, compare $a = 3$ (a shuffle) with $a = 4$ (only the even numbers, each twice). With a prime $n$, every $a \ne 0$ shuffles.</figcaption>
 </figure>
 
-<div class="quiz" id="q-f7-solve" data-answer="6">
-  <p>Solve $3x \equiv 4 \pmod 7$. (In $\mathbb{F}_7$, $\frac13 = 5$, because $3\cdot5 = 15 \equiv 1$.)</p>
-  <div class="explain"><p>Multiply both sides by $5$: $x \equiv 4\cdot 5 = 20 \equiv 6$. Check: $3\cdot 6 = 18 = 14 + 4$ ✓. This is exactly “divide by 3”.</p></div>
+<p>Because $\mathbb{F}_p$ is a field, everything you know from linear algebra works in it unchanged: Gaussian elimination, determinants, and the fact that a polynomial
+of degree $d$ has at most $d$ roots. That is the point of the abstract word “field”: prove something once from the rules, and it holds in $\mathbb{Q}$, $\mathbb{R}$, $\mathbb{C}$
+and every $\mathbb{F}_p$ at once.</p>
+
+<div class="box example" data-title="(solving an equation in 𝔽₇)">
+  <p>Solve $3x \equiv 4 \pmod 7$. From the multiplication table mod 7 (set $n = 7$ above), $3 \cdot 5 = 15 \equiv 1$, so $3^{-1} = 5$.
+  Multiply both sides by 5: $x \equiv 4\cdot 5 = 20 \equiv 6$. Check: $3\cdot 6 = 18 = 14 + 4$ ✓.</p>
 </div>
 
-<p>Because $\mathbb{F}_p$ is a field, everything you know from linear algebra works there unchanged: Gaussian elimination, determinants, and the fact that a polynomial
-of degree $d$ has at most $d$ roots. That is why fields are worth a name: prove something once from the rules, and it holds in $\mathbb{Q}$, $\mathbb{R}$, $\mathbb{C}$
-and every $\mathbb{F}_p$ at once.</p>
+<div class="box history" data-title="(Galois, 1830)">
+  <p>Gauss computed with remainders mod a prime, but the idea of a finite <em>field</em> as an object of its own is due to Évariste Galois, who in 1830 also built fields
+  with $p^k$ elements. He was killed in a duel two years later, at 20. That is why engineers still write $\mathrm{GF}(p)$ and $\mathrm{GF}(2^8)$: “Galois field”.</p>
+</div>
 
 <div class="box eng" data-title="(fields in hardware)">
   <p>$\mathbb{F}_2 = \{0, 1\}$ is bits: $+$ is XOR and $\times$ is AND. Parity bits, Hamming codes and CRCs are linear algebra over $\mathbb{F}_2$.
-  Elliptic-curve cryptography (and Diffie–Hellman) computes in $\mathbb{F}_p$ for primes of about 256 bits. Reed–Solomon codes (QR codes, CDs, RAID 6) and AES use a field with
-  $256 = 2^8$ elements. It is not “bytes mod 256” (that has zero divisors: $2\cdot 128 \equiv 0$); it is built from polynomials over $\mathbb{F}_2$, a story for an algebra lesson.</p>
+  Elliptic-curve cryptography computes in $\mathbb{F}_p$ for primes of about 256 bits. Reed–Solomon codes (QR codes, CDs, RAID 6) and AES use $\mathrm{GF}(2^8)$, a field with
+  256 elements. It is <em>not</em> “bytes mod 256”, which has zero divisors ($2\cdot 128 \equiv 0$); it is built from polynomials over $\mathbb{F}_2$, a story for an algebra lesson.</p>
+</div>
+
+<div class="tryit">
+  <div class="predict" id="pr-times-four">
+    <p>Without the figure: modulo $n = 12$, which values does multiplication by $a = 9$ reach?</p>
+    <ol class="choices">
+      <li>All twelve, in some other order.</li>
+      <li data-correct>Only $0, 3, 6, 9$, each three times.</li>
+      <li>Only $0$ and $9$.</li>
+    </ol>
+    <div class="reveal">
+      <p>$\gcd(9, 12) = 3$, so $9x$ is always a multiple of 3, and reducing mod 12 keeps it one: only $0, 3, 6, 9$ are hit, each $12/4 = 3$ times.
+      Set $n = 12$, $a = 9$ in the clock figure to check.</p>
+    </div>
+  </div>
+
+  <div class="quiz" id="q-f7-solve" data-answer="6">
+    <p>In $\mathbb{F}_{11}$, solve $4x \equiv 2$. (Use the table or the clock with $n = 11$ to find $4^{-1}$; give $x \in \{0,\dots,10\}$.)</p>
+    <div class="hint"><p>$4\cdot 3 = 12 \equiv 1 \pmod{11}$, so $4^{-1} = 3$.</p></div>
+    <div class="explain"><p>$x \equiv 2\cdot 3 = 6$. Check: $4\cdot 6 = 24 = 22 + 2$ ✓.</p></div>
+  </div>
 </div>
 
 <!-- ============================================================ -->
 <h2 id="fermat">Fermat’s little theorem</h2>
 
-<div class="predict" id="pr-powers-mod7">
-  <p>Compute $a^6 \bmod 7$ for $a = 1, 2, 3, 4, 5, 6$ (or guess). What do you notice?</p>
-  <ol class="choices">
-    <li>The results are all different.</li>
-    <li data-correct>They are all $1$.</li>
-    <li>They are all $0$ or $1$.</li>
-  </ol>
-  <div class="reveal">
-    <p>All $1$. Here are all powers modulo 7: each row cycles, and every cycle length divides 6.</p>
-    <table class="plain">
-      <tr><th>$a$</th><th>$a^1$</th><th>$a^2$</th><th>$a^3$</th><th>$a^4$</th><th>$a^5$</th><th>$a^6$</th></tr>
-      <tr><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td><td><strong>1</strong></td></tr>
-      <tr><td>2</td><td>2</td><td>4</td><td>1</td><td>2</td><td>4</td><td><strong>1</strong></td></tr>
-      <tr><td>3</td><td>3</td><td>2</td><td>6</td><td>4</td><td>5</td><td><strong>1</strong></td></tr>
-      <tr><td>4</td><td>4</td><td>2</td><td>1</td><td>4</td><td>2</td><td><strong>1</strong></td></tr>
-      <tr><td>5</td><td>5</td><td>4</td><td>6</td><td>2</td><td>3</td><td><strong>1</strong></td></tr>
-      <tr><td>6</td><td>6</td><td>1</td><td>6</td><td>1</td><td>6</td><td><strong>1</strong></td></tr>
-    </table>
-    <p>The powers of $3$ (and of $5$) run through <em>every</em> non-zero element: such an element is called a <strong>primitive root</strong>.</p>
-  </div>
-</div>
+<p>What happens to powers mod $n$? The figure lists $a^1, a^2, a^3, \dots$ modulo $n$ for every $a$, one row per $a$. Start with $n = 7$:
+every row is periodic, and the column $k = 6$ is <strong>all ones</strong>. Try other primes. Then try $n = 12$.</p>
 
-<div class="box thm" data-title="(Fermat’s little theorem, 1640)">
+<figure class="fig">
+  <div class="fig-controls">
+    <label>n <input type="range" id="pw-n" min="3" max="23" step="1" value="7"></label><output for="pw-n"></output>
+  </div>
+  <canvas id="pw-canvas" style="height:420px"></canvas>
+  <div class="readout" id="pw-readout"></div>
+  <figcaption>Row $a$, column $k$: the value of $a^k \bmod n$, coloured by value; ones are green. The outlined column is $k = \varphi(n)$, which is $n - 1$ when $n$ is prime.</figcaption>
+</figure>
+
+<div class="box thm" data-title="(Fermat’s little theorem)">
   <p>If $p$ is prime and $p \nmid a$, then
   $$a^{p-1} \equiv 1 \pmod p.$$</p>
 </div>
 
-<div class="problem" id="p-fermat" data-level="2">
-  <p>Prove Fermat’s little theorem. Use the clock picture: multiplication by $a$ permutes the non-zero elements $1, 2, \dots, p-1$.</p>
-  <div class="hint"><p>Why is $x \mapsto a x$ a permutation of $\{1, \dots, p-1\}$? (It never gives 0, and it has an inverse.)</p></div>
-  <div class="hint"><p>Multiply all of $a\cdot1, a\cdot2, \dots, a\cdot(p-1)$ together, and compare with the product $1\cdot2\cdots(p-1)$ of the same numbers in another order.</p></div>
-  <div class="solution">
-    <p>Since $a$ is invertible mod $p$, the map $x \mapsto ax$ can be undone, so the numbers $a\cdot1, a\cdot2, \dots, a\cdot(p-1)$ are $1, 2, \dots, p-1$ in some order
-    (none is $0$, by Euclid’s lemma). Multiply them all:
-    $$a^{p-1}\cdot (p-1)! \equiv (p-1)! \pmod p.$$
-    Now $(p-1)!$ is a product of invertible elements, so it is invertible: cancel it, and $a^{p-1} \equiv 1$. $\blacksquare$</p>
-    <p>Check with $p = 7$, $a = 3$: the products $3, 6, 9, 12, 15, 18$ reduce to $3, 6, 2, 5, 1, 4$, a reshuffle of $1, \dots, 6$ ✓.</p>
-  </div>
+<p><strong>Why it is true</strong>, using the clock picture. Multiplying by $a$ shuffles the non-zero numbers $1, 2, \dots, p-1$. So the list
+$a\cdot1,\ a\cdot2,\ \dots,\ a\cdot(p-1)$ is the same list in another order. Multiply each list out: the products must be equal,</p>
+$$a^{p-1}\cdot\big(1\cdot2\cdots(p-1)\big) \equiv 1\cdot2\cdots(p-1) \pmod p,$$
+<p>and since $1\cdot2\cdots(p-1)$ is a product of invertible numbers, it can be cancelled. What remains is $a^{p-1} \equiv 1$.
+For $p = 7$, $a = 3$: the list $3, 6, 9, 12, 15, 18$ reduces to $3, 6, 2, 5, 1, 4$, a shuffle of $1, \dots, 6$.</p>
+
+<p>In the figure, also notice that the rows for $3$ and $5$ (mod 7) pass through <em>every</em> non-zero value before returning to 1. Such an $a$ is a <strong>primitive root</strong>,
+and every prime has one. Other rows have shorter periods, but the period always divides $p-1$.</p>
+
+<h3>Composite moduli: Euler’s theorem</h3>
+<p>For $n = 12$ the figure looks different: rows $2, 3, 4, 6, 8, 9, 10$ never reach 1 (they share a factor with 12), but rows $1, 5, 7, 11$ do, and all of them are 1 at $k = 4$.
+The same shuffle argument works using only the invertible numbers. Their count is <strong>Euler’s totient</strong> $\varphi(n)$, and</p>
+<div class="box thm" data-title="(Euler’s theorem)">
+  <p>If $\gcd(a, n) = 1$ then $a^{\varphi(n)} \equiv 1 \pmod n$. For a prime, $\varphi(p) = p - 1$; for two different primes, $\varphi(pq) = (p-1)(q-1)$.</p>
 </div>
 
-<div class="quiz" id="q-fermat-use" data-answer="3">
-  <p>Use Fermat to compute $3^{1000} \bmod 13$.</p>
-  <div class="hint"><p>$3^{12} \equiv 1 \pmod{13}$. Write $1000 = 12q + r$.</p></div>
-  <div class="explain"><p>$1000 = 12\cdot 83 + 4$, so $3^{1000} \equiv 3^4 = 81 = 6\cdot 13 + 3 \equiv 3$.</p></div>
+<div class="box example" data-title="(using Fermat to shrink exponents)">
+  <p>$2^{100} \bmod 11$: Fermat says $2^{10} \equiv 1$, and $100 = 10\cdot 10$, so $2^{100} = (2^{10})^{10} \equiv 1$.
+  In general you may reduce the exponent mod $p - 1$.</p>
 </div>
 
-<p>For a general modulus, the same proof works with the invertible elements only. Their number is <strong>Euler’s totient</strong> $\varphi(n)$, and
-<strong>Euler’s theorem</strong> says $a^{\varphi(n)} \equiv 1 \pmod n$ whenever $\gcd(a, n) = 1$. For a prime, $\varphi(p) = p - 1$, and for two primes,
-$\varphi(pq) = (p-1)(q-1)$.</p>
-
-<div class="quiz" id="q-phi12" data-answer="4">
-  <p>What is $\varphi(12)$, the number of $a \in \{1,\dots,12\}$ with $\gcd(a, 12) = 1$?</p>
-  <div class="explain"><p>$1, 5, 7, 11$: four. And indeed $5^4 = 625 = 52\cdot 12 + 1$ and $7^2 = 49 \equiv 1$ already.</p></div>
+<div class="box history" data-title="(Fermat, 1640)">
+  <p>Pierre de Fermat, a lawyer in Toulouse who did mathematics by letter, stated the theorem in 1640 in a letter to Frénicle de Bessy, adding that he would send the proof
+  “if he did not fear it being too long”. (Sound familiar?) Leibniz proved it around 1683 but never published; Euler published proofs in 1736 and later generalised it to
+  $\varphi(n)$. For 300 years it was pure number theory. Since 1977 it runs inside every HTTPS connection.</p>
 </div>
 
 <div class="box warn" data-title="(Fermat is not a primality proof)">
-  <p>If $a^{n-1} \not\equiv 1 \pmod n$ then $n$ is certainly <em>not</em> prime, which is a fast compositeness test. The converse fails: $2^{340} \equiv 1 \pmod{341}$ although
+  <p>If $a^{n-1} \not\equiv 1 \pmod n$, then $n$ is certainly <em>not</em> prime: a fast compositeness test. The converse fails: $2^{340} \equiv 1 \pmod{341}$ although
   $341 = 11\cdot 31$, and the <strong>Carmichael number</strong> $561 = 3\cdot11\cdot17$ fools every base coprime to it. Real libraries use the Miller–Rabin refinement.</p>
 </div>
 
 <h3>Fast powers: square and multiply</h3>
-<p>Cryptography needs $a^e \bmod n$ for numbers with hundreds of digits. Multiplying $a$ by itself $e$ times is hopeless, but the binary expansion of $e$ does it in about
-$2\log_2 e$ steps: $a^{13} = a^{8}\cdot a^{4}\cdot a^{1}$ since $13 = 1101_2$, and $a^2, a^4, a^8$ come from repeated squaring. Reduce mod $n$ after every step to keep the numbers small.</p>
+<p>Cryptography needs $a^e \bmod n$ with numbers of hundreds of digits. Multiplying $a$ by itself $e$ times would take longer than the age of the universe. Instead, use the binary
+expansion of $e$, squaring as you go. For $3^{13} \bmod 7$, with $13 = 8 + 4 + 1 = 1101_2$:</p>
+<table class="plain">
+  <tr><th>power</th><th>$3^1$</th><th>$3^2$</th><th>$3^4$</th><th>$3^8$</th></tr>
+  <tr><td>how</td><td>start</td><td>$3^2 = 9$</td><td>$2^2 = 4$</td><td>$4^2 = 16$</td></tr>
+  <tr><td>mod 7</td><td>3</td><td>2</td><td>4</td><td>2</td></tr>
+  <tr><td>bit of 13</td><td>1 ✓</td><td>0</td><td>1 ✓</td><td>1 ✓</td></tr>
+</table>
+<p>So $3^{13} = 3^8\cdot3^4\cdot3^1 \equiv 2\cdot4\cdot3 = 24 \equiv 3$. That took 3 squarings and 2 multiplications instead of 12 multiplications; for a 2048-bit exponent,
+about 3000 operations instead of $2^{2048}$.</p>
 
-<div class="lab" id="lab-powmod">
-  <p>Implement <code>powmod(a, e, n)</code> by square-and-multiply, reading the bits of <code>e</code> from the least significant end. Do not use <code>pow</code> or <code>**</code> with a big exponent.</p>
-  <script type="text/x-python" class="starter">
-    def powmod(a, e, n):
-        """a**e % n for e >= 0, with about 2·log2(e) multiplications."""
-        result = 1
-        a %= n
-        while e > 0:
-            # your code: if the lowest bit of e is set, multiply it into result;
-            # then square a and shift e one bit to the right
-            e = 0
-        return result % n
+<div class="tryit">
+  <div class="predict" id="pr-powers-mod7">
+    <p>Set the powers figure to $n = 15$. Which rows will contain a 1 somewhere?</p>
+    <ol class="choices">
+      <li>All rows: every number eventually comes back to 1.</li>
+      <li data-correct>Only the rows $a$ with $\gcd(a, 15) = 1$: there are 8 of them.</li>
+      <li>Only rows $1$ and $14$.</li>
+    </ol>
+    <div class="reveal">
+      <p>A power $a^k$ shares every factor of $a$, so if $3 \mid a$ or $5 \mid a$, no power can be $\equiv 1 \pmod{15}$. The 8 rows $1, 2, 4, 7, 8, 11, 13, 14$ do reach 1,
+      and all of them are 1 at $k = \varphi(15) = 2\cdot 4 = 8$ (Euler). In fact already at $k = 4$.</p>
+    </div>
+  </div>
 
-    print(powmod(7, 100, 10), powmod(2, 100, 7), powmod(3, 1000, 13))  # 1 2 3
-    print(powmod(2, 340, 341), "← 341 = 11·31 still passes Fermat's test for base 2")
-  </script>
-  <script type="text/x-python" class="tests">
-    import random
-    assert powmod(7, 100, 10) == 1
-    assert powmod(3, 0, 5) == 1, "a⁰ = 1"
-    for _ in range(300):
-        a, e, n = random.randint(0, 10**9), random.randint(0, 10**6), random.randint(2, 10**9)
-        assert powmod(a, e, n) == pow(a, e, n), f"powmod({a}, {e}, {n}) is wrong"
-    big = 2**521 - 1   # a Mersenne prime
-    assert powmod(3, big - 1, big) == 1, "Fermat should hold for the prime 2^521 − 1 (and this must run fast)"
-  </script>
-  <script type="text/x-python" class="solution">
-    def powmod(a, e, n):
-        """a**e % n for e >= 0, with about 2·log2(e) multiplications."""
-        result = 1
-        a %= n
-        while e > 0:
-            if e & 1:                 # this bit of e is set: include the current power a^(2^k)
-                result = result * a % n
-            a = a * a % n             # a^(2^k) → a^(2^(k+1))
-            e >>= 1
-        return result % n
+  <div class="quiz" id="q-fermat-use" data-answer="3">
+    <p>Use Fermat to compute $3^{1000} \bmod 13$.</p>
+    <div class="hint"><p>$3^{12} \equiv 1 \pmod{13}$. Write $1000 = 12q + r$.</p></div>
+    <div class="explain"><p>$1000 = 12\cdot 83 + 4$, so $3^{1000} \equiv 3^4 = 81 = 6\cdot 13 + 3 \equiv 3$.</p></div>
+  </div>
 
-    print(powmod(7, 100, 10), powmod(2, 100, 7), powmod(3, 1000, 13))  # 1 2 3
-    print(powmod(2, 340, 341), "← 341 = 11·31 still passes Fermat's test for base 2")
-  </script>
+  <div class="quiz" id="q-phi12" data-answer="4">
+    <p>What is $\varphi(12)$, the number of $a \in \{1,\dots,12\}$ with $\gcd(a, 12) = 1$?</p>
+    <div class="explain"><p>$1, 5, 7, 11$: four. And indeed $5^4 = 625 = 52\cdot 12 + 1$, and $7^2 = 49 \equiv 1$ already.</p></div>
+  </div>
+
+  <div class="problem" id="p-fermat" data-level="2">
+    <p>Write the proof of Fermat’s little theorem from this section out in full, justifying each step: why are $a\cdot1, \dots, a\cdot(p-1)$ all different mod $p$, why is none of
+    them $0$, and why may $(p-1)!$ be cancelled?</p>
+    <div class="hint"><p>If $ax \equiv ay$, multiply by $a^{-1}$. For “not 0”, use Euclid’s lemma.</p></div>
+    <div class="solution">
+      <p><em>All different:</em> if $ax \equiv ay \pmod p$, multiply by $a^{-1}$ (it exists since $p \nmid a$): $x \equiv y$. So $p-1$ different inputs give $p-1$ different outputs.</p>
+      <p><em>None is 0:</em> $p \mid ax$ would mean $p \mid a$ or $p \mid x$ (Euclid’s lemma), but $p \nmid a$ and $1 \le x \le p-1$.</p>
+      <p>So $a\cdot1, \dots, a\cdot(p-1)$ are $p - 1$ different non-zero values mod $p$: exactly $1, \dots, p-1$ in some order. Multiplying:
+      $$a^{p-1}\,(p-1)! \equiv (p-1)! \pmod p.$$</p>
+      <p><em>Cancel:</em> $(p-1)!$ is a product of numbers with inverses, so it has an inverse (the product of their inverses). Multiply both sides by it: $a^{p-1} \equiv 1$. $\blacksquare$</p>
+    </div>
+  </div>
+
+  <div class="lab" id="lab-powmod">
+    <p>Implement <code>powmod(a, e, n)</code> by square-and-multiply, reading the bits of <code>e</code> from the least significant end as in the table above.
+    Do not use <code>pow</code> or <code>**</code> with a big exponent.</p>
+    <script type="text/x-python" class="starter">
+      def powmod(a, e, n):
+          """a**e % n for e >= 0, with about 2·log2(e) multiplications."""
+          result = 1
+          a %= n
+          while e > 0:
+              # your code: if the lowest bit of e is set, multiply it into result;
+              # then square a and shift e one bit to the right
+              e = 0
+          return result % n
+
+      print(powmod(3, 13, 7), powmod(7, 100, 10), powmod(3, 1000, 13))  # 3 1 3
+      print(powmod(2, 340, 341), "← 341 = 11·31 still passes Fermat's test for base 2")
+    </script>
+    <script type="text/x-python" class="tests">
+      import random
+      assert powmod(7, 100, 10) == 1
+      assert powmod(3, 0, 5) == 1, "a⁰ = 1"
+      for _ in range(300):
+          a, e, n = random.randint(0, 10**9), random.randint(0, 10**6), random.randint(2, 10**9)
+          assert powmod(a, e, n) == pow(a, e, n), f"powmod({a}, {e}, {n}) is wrong"
+      big = 2**521 - 1   # a Mersenne prime
+      assert powmod(3, big - 1, big) == 1, "Fermat should hold for the prime 2^521 − 1 (and this must run fast)"
+    </script>
+    <script type="text/x-python" class="solution">
+      def powmod(a, e, n):
+          """a**e % n for e >= 0, with about 2·log2(e) multiplications."""
+          result = 1
+          a %= n
+          while e > 0:
+              if e & 1:                 # this bit of e is set: include the current power a^(2^k)
+                  result = result * a % n
+              a = a * a % n             # a^(2^k) → a^(2^(k+1))
+              e >>= 1
+          return result % n
+
+      print(powmod(3, 13, 7), powmod(7, 100, 10), powmod(3, 1000, 13))  # 3 1 3
+      print(powmod(2, 340, 341), "← 341 = 11·31 still passes Fermat's test for base 2")
+    </script>
+  </div>
 </div>
 
 <!-- ============================================================ -->
-<h2 id="rsa">RSA in one page</h2>
+<h2 id="rsa">RSA: a lock anyone can close</h2>
 
-<p>Everything is now in place. Bob picks two primes $p, q$ and publishes $n = pq$ and an exponent $e$ with $\gcd(e, \varphi(n)) = 1$.
-He keeps secret $d = e^{-1} \bmod \varphi(n)$, found by the extended Euclidean algorithm. To send a message $m$ (a number below $n$), Alice computes
-$$c = m^e \bmod n, \qquad\text{and Bob decrypts with}\qquad c^d = m^{ed} \equiv m \pmod n.$$
-Why does that work? $ed = 1 + k\varphi(n)$, so $m^{ed} = m\cdot\big(m^{\varphi(n)}\big)^k \equiv m\cdot 1^k$ by Euler’s theorem. (This needs $\gcd(m, n) = 1$; the case where it fails
-works out too, via the Chinese remainder theorem below.)</p>
+<p>All the pieces are now on the table. The idea of public-key cryptography: Bob publishes a “padlock” that anyone can use to lock a message, but only Bob
+has the key that opens it. RSA builds the padlock from exponentiation mod $n$:</p>
+<ol>
+  <li>Bob picks two large primes $p, q$ and computes $n = pq$ and $\varphi(n) = (p-1)(q-1)$.</li>
+  <li>He picks an exponent $e$ with $\gcd(e, \varphi(n)) = 1$, and computes $d = e^{-1} \bmod \varphi(n)$ with the extended Euclidean algorithm.</li>
+  <li>He publishes $(n, e)$ and keeps $d$ (and $p, q$) secret.</li>
+  <li>Alice encrypts a message $m &lt; n$ as $c = m^e \bmod n$ (square-and-multiply). Bob decrypts with $c^d \bmod n$.</li>
+</ol>
+<p><strong>Why decryption works:</strong> $ed \equiv 1 \pmod{\varphi(n)}$ means $ed = 1 + k\varphi(n)$ for some $k$. So
+$$c^d = m^{ed} = m \cdot \big(m^{\varphi(n)}\big)^k \equiv m\cdot 1^k = m \pmod n$$
+by Euler’s theorem. (That needs $\gcd(m, n) = 1$; the other messages work too, as the lab at the end shows.)</p>
 
-<div class="box example" data-title="(toy RSA)">
-  <p>$p = 5$, $q = 11$: $n = 55$, $\varphi(n) = 4\cdot 10 = 40$. Take $e = 3$; then $d = 27$, since $3\cdot 27 = 81 = 2\cdot 40 + 1$.
-  Encrypting $m = 7$: $c = 7^3 = 343 = 6\cdot 55 + 13$, so $c = 13$. Decrypting: $13^{27} \bmod 55 = 7$ ✓ (try it with <code>powmod</code>).</p>
+<p><strong>Why it is secure:</strong> everyone knows $n$ and $e$. To find $d$ you need $\varphi(n)$, and for that you need $p$ and $q$. Multiplying two 1024-bit primes takes
+microseconds; recovering them from their 2048-bit product is, as far as anyone knows, infeasible on classical computers.</p>
+
+<figure class="fig">
+  <div class="fig-controls">
+    <label>p <select id="rsa-p"></select></label>
+    <label>q <select id="rsa-q"></select></label>
+    <label>e <input type="number" id="rsa-e" value="17" min="3" style="width:70px"></label>
+    <label>message m <input type="number" id="rsa-m" value="65" min="0" style="width:80px"></label>
+  </div>
+  <table class="calc" id="rsa-table"></table>
+  <figcaption>Toy RSA, step by step. Change the primes, the exponent or the message; real keys use primes of about 300 digits.</figcaption>
+</figure>
+
+<div class="box history" data-title="(RSA, 1977, and the secret that came first)">
+  <p>Ron Rivest, Adi Shamir and Leonard Adleman found the scheme at MIT in 1977, a year after Diffie and Hellman had proposed public-key cryptography without a working
+  “trapdoor”. Martin Gardner’s <em>Scientific American</em> column published a challenge message encrypted with a 129-digit $n$; it was cracked in 1994 by 600 volunteers and
+  read “The Magic Words are Squeamish Ossifrage”. It later emerged that Clifford Cocks at the British GCHQ had found the same idea in 1973. It stayed classified until 1997.</p>
 </div>
 
-<div class="quiz" id="q-rsa-d" data-answer="2753">
-  <p>A classic example: $p = 61$, $q = 53$, $e = 17$. Compute $\varphi(n)$ and then the private exponent $d = 17^{-1} \bmod \varphi(n)$. (The <code>inverse</code> function from the lab will do it.)</p>
-  <div class="explain"><p>$n = 3233$, $\varphi(n) = 60\cdot 52 = 3120$, and $d = 2753$: $17\cdot 2753 = 46801 = 15\cdot 3120 + 1$.</p></div>
+<div class="tryit">
+  <div class="quiz" id="q-rsa-d" data-answer="2753">
+    <p>The textbook example: $p = 61$, $q = 53$, $e = 17$. Compute $\varphi(n)$ and then the private exponent $d = 17^{-1} \bmod \varphi(n)$.
+    (Check with the RSA figure, or with <code>inverse</code> from the lab.)</p>
+    <div class="explain"><p>$n = 3233$, $\varphi(n) = 60\cdot 52 = 3120$, and $d = 2753$: $17\cdot 2753 = 46801 = 15\cdot 3120 + 1$.</p></div>
+  </div>
 </div>
-
-<p>The security rests on an asymmetry: multiplying $p$ and $q$ is instant, but recovering them from $n$ (and with them $\varphi(n)$ and $d$) is, as far as anyone knows, infeasible
-for 2048-bit $n$ on classical computers.</p>
 
 <!-- ============================================================ -->
 <h2 id="crt">The Chinese remainder theorem</h2>
 
-<p>An old puzzle (Sunzi, around the 4th century): a number leaves remainder 2 when divided by 3, remainder 3 when divided by 5, and remainder 2 when divided by 7. What is it?</p>
+<p>A puzzle from the Chinese <em>Sunzi Suanjing</em>: “There are things whose number is unknown. Counted by threes, two remain; by fives, three remain; by sevens, two remain.
+How many things are there?”</p>
+
+<p>The answer rests on a picture. Take a grid with 3 rows (the remainder mod 3) and 5 columns (the remainder mod 5), and put each number $x$ in the cell
+$(x \bmod 3,\ x \bmod 5)$. Counting $0, 1, 2, \dots$ moves one step down and one step right each time, wrapping around at the edges like a video game screen.
+Because 3 and 5 share no factor, the walk visits all 15 cells exactly once before it repeats at 15. So every pair of remainders belongs to exactly one number between 0 and 14.</p>
+
+<figure class="fig">
+  <div class="fig-controls">
+    <label>rows (mod) <input type="range" id="crt-a" min="2" max="9" step="1" value="3"></label><output for="crt-a"></output>
+    <label>columns (mod) <input type="range" id="crt-b" min="2" max="9" step="1" value="5"></label><output for="crt-b"></output>
+    <label>count up to <input type="range" id="crt-x" min="0" max="80" step="1" value="14"></label><output for="crt-x"></output>
+  </div>
+  <canvas id="crt-canvas" style="height:300px"></canvas>
+  <div class="readout" id="crt-readout"></div>
+  <figcaption>Each number $x$ sits in row $x \bmod$ rows and column $x \bmod$ columns. With coprime sizes the diagonal walk fills the whole grid; try 4 × 6 to see it get stuck.</figcaption>
+</figure>
 
 <div class="box thm" data-title="(Chinese remainder theorem)">
-  <p>If $n_1, \dots, n_k$ are pairwise coprime, then for any remainders $r_i$ there is exactly one $x$ modulo $N = n_1 n_2\cdots n_k$ with $x \equiv r_i \pmod{n_i}$ for every $i$.
-  In other words, $\mathbb{Z}/N\mathbb{Z}$ is the same as $\mathbb{Z}/n_1 \times \cdots \times \mathbb{Z}/n_k$: a number mod $N$ <em>is</em> its list of remainders.</p>
+  <p>If $n_1, \dots, n_k$ are pairwise coprime, then for any remainders $r_1, \dots, r_k$ there is exactly one $x$ modulo $N = n_1 n_2\cdots n_k$ with $x \equiv r_i \pmod{n_i}$ for every $i$.
+  In other words, a number mod $N$ <em>is</em> its list of remainders, and arithmetic can be done on each remainder separately.</p>
 </div>
 
-<div class="quiz" id="q-crt" data-answer="23">
-  <p>Solve Sunzi’s puzzle: the $x \in \{0, \dots, 104\}$ with $x \equiv 2 \pmod 3$, $x \equiv 3 \pmod 5$, $x \equiv 2 \pmod 7$.</p>
-  <div class="hint"><p>Numbers $\equiv 2 \pmod 7$ are $2, 9, 16, 23, 30, \dots$ Which is the first that is also $\equiv 3 \pmod 5$ and $\equiv 2 \pmod 3$?</p></div>
-  <div class="explain"><p>$23$: $23 = 7\cdot 3 + 2 = 5\cdot 4 + 3 = 3\cdot 7 + 2$. The next solution is $23 + 105 = 128$.</p></div>
+<p>This explains the strange behaviour of composite moduli. Mod 10, a number is a pair (value mod 2, value mod 5): $2 \leftrightarrow (0, 2)$ and $5 \leftrightarrow (1, 0)$.
+Each is zero in one component, so their product $(0, 0)$ is $0$. That is the red cell in the multiplication table. Let the modulus grow through $10, 100, 1000, \dots$ and you get the
+<a href="p-adic-numbers.html#base-10">10-adic numbers</a> $\mathbb{Z}_{10} \cong \mathbb{Z}_2\times\mathbb{Z}_5$. Engineers use the same splitting for speed: RSA decryption is done mod $p$ and
+mod $q$ separately and recombined, about four times faster.</p>
+
+<div class="box history" data-title="(Sunzi, 3rd–5th century)">
+  <p>The puzzle appears in the <em>Sunzi Suanjing</em> (“Master Sun’s Mathematical Manual”), with the answer 23 and a recipe that works for this case. The general method,
+  the <em>dayan</em> rule, was published by Qin Jiushao in 1247 and used for calendar calculations, where several astronomical cycles have to line up. Europe rediscovered it with
+  Euler and Gauss in the 18th century.</p>
 </div>
 
-<p>The theorem explains why composite moduli behave like several prime-power moduli glued together. Modulo $10$, a number is a pair (its value mod 2, its value mod 5),
-and $2 \leftrightarrow (0, 2)$, $5 \leftrightarrow (1, 0)$: each is zero in one component, which is why $2\cdot 5 \equiv 0$. Let the modulus run through $10, 100, 1000, \dots$ and you get the
-<a href="p-adic-numbers.html#base-10">10-adic numbers</a> $\mathbb{Z}_{10} \cong \mathbb{Z}_2\times\mathbb{Z}_5$, with their strange solutions of $x^2 = x$. Engineers use the
-same splitting for speed: RSA decryption is done mod $p$ and mod $q$ separately and recombined, about four times faster.</p>
+<div class="tryit">
+  <div class="quiz" id="q-crt" data-answer="23">
+    <p>Solve Sunzi’s puzzle: the $x \in \{0, \dots, 104\}$ with $x \equiv 2 \pmod 3$, $x \equiv 3 \pmod 5$, $x \equiv 2 \pmod 7$.</p>
+    <div class="hint"><p>Numbers $\equiv 2 \pmod 7$ are $2, 9, 16, 23, 30, \dots$ Which is the first that is also $\equiv 3 \pmod 5$ and $\equiv 2 \pmod 3$?</p></div>
+    <div class="explain"><p>$23$: $23 = 7\cdot 3 + 2 = 5\cdot 4 + 3 = 3\cdot 7 + 2$. The next solution is $23 + 105 = 128$.</p></div>
+  </div>
 
-<div class="lab" id="lab-rsa">
-  <p>Exploration (no tests): a complete toy RSA round trip with the textbook numbers, including the Chinese-remainder speed-up. Change the primes, the exponent or the message.
-  (Real RSA also adds random padding before encrypting: never use “textbook RSA” as is.)</p>
-  <script type="text/x-python" class="starter">
-    p, q, e = 61, 53, 17
-    n, phi = p * q, (p - 1) * (q - 1)
-    d = pow(e, -1, phi)            # Python 3.8+: modular inverse via the extended Euclidean algorithm
-    print(f"public (n, e) = ({n}, {e}),  private d = {d}")
+  <div class="lab" id="lab-rsa">
+    <p>Exploration (no tests): a complete toy RSA round trip, including the Chinese-remainder speed-up. Change the primes, the exponent or the message.
+    (Real RSA also adds random padding before encrypting: never use “textbook RSA” as is.)</p>
+    <script type="text/x-python" class="starter">
+      p, q, e = 61, 53, 17
+      n, phi = p * q, (p - 1) * (q - 1)
+      d = pow(e, -1, phi)            # Python 3.8+: modular inverse via the extended Euclidean algorithm
+      print(f"public (n, e) = ({n}, {e}),  private d = {d}")
 
-    m = 65
-    c = pow(m, e, n)
-    print("ciphertext:", c, "  decrypted:", pow(c, d, n))
+      m = 65
+      c = pow(m, e, n)
+      print("ciphertext:", c, "  decrypted:", pow(c, d, n))
 
-    # Decrypt with the Chinese remainder theorem: work mod p and mod q (smaller numbers, smaller exponents)
-    mp = pow(c, d % (p - 1), p)    # Fermat mod p lets us reduce the exponent mod p−1
-    mq = pow(c, d % (q - 1), q)
-    h = pow(q, -1, p) * (mp - mq) % p
-    print("CRT decryption:", mq + h * q)
+      # Decrypt with the Chinese remainder theorem: work mod p and mod q (smaller numbers, smaller exponents)
+      mp = pow(c, d % (p - 1), p)    # Fermat mod p lets us reduce the exponent mod p−1
+      mq = pow(c, d % (q - 1), q)
+      h = pow(q, -1, p) * (mp - mq) % p
+      print("CRT decryption:", mq + h * q)
 
-    # Every message survives the round trip, even those sharing a factor with n:
-    print("all messages ok:", all(pow(pow(x, e, n), d, n) == x for x in range(n)))
-  </script>
+      # Every message survives the round trip, even those sharing a factor with n:
+      print("all messages ok:", all(pow(pow(x, e, n), d, n) == x for x in range(n)))
+    </script>
+  </div>
 </div>
 
 <!-- ============================================================ -->
 <h2 id="summary">Summary</h2>
 <ul>
-  <li>$a \equiv b \pmod n$ means $n \mid a - b$. You may reduce mod $n$ at any point of a computation with $+$, $-$, $\times$; fixed-width integers are arithmetic mod $2^{32}$ or $2^{64}$.</li>
-  <li>Euclid’s algorithm computes $\gcd(a, b)$ fast; the extended version gives Bézout’s $ax + by = \gcd(a,b)$ and with it inverses: $a$ is invertible mod $n$ iff $\gcd(a, n) = 1$.</li>
+  <li>$a \equiv b \pmod n$ means $n \mid a - b$: same spoke on the clock. You may reduce mod $n$ at any point of a calculation with $+$, $-$, $\times$.</li>
+  <li>Euclid’s algorithm computes $\gcd(a, b)$ fast (square-cutting). Run backwards it gives Bézout’s $ax + by = \gcd(a,b)$, and with it inverses: $a$ is invertible mod $n$ iff $\gcd(a, n) = 1$.</li>
   <li>Euclid’s lemma ($p \mid ab \Rightarrow p \mid a$ or $p \mid b$) gives unique prime factorisation, the basis of Euler’s product.</li>
   <li>Modulo a prime, every non-zero element is invertible: $\mathbb{F}_p$ is a <strong>field</strong>. Modulo a composite there are zero divisors ($2\cdot 5 \equiv 0 \pmod{10}$).</li>
-  <li>Fermat: $a^{p-1} \equiv 1 \pmod p$; Euler: $a^{\varphi(n)} \equiv 1 \pmod n$. With square-and-multiply and inverses, that is RSA.</li>
-  <li>Chinese remainder theorem: mod $n_1n_2$ is mod $n_1$ and mod $n_2$ side by side, which is also why base 10 is “2-adic × 5-adic”.</li>
+  <li>Fermat: $a^{p-1} \equiv 1 \pmod p$, because multiplying by $a$ shuffles the non-zero values. Euler: $a^{\varphi(n)} \equiv 1 \pmod n$. With square-and-multiply, that is RSA.</li>
+  <li>Chinese remainder theorem: mod $n_1n_2$ is mod $n_1$ and mod $n_2$ side by side (the diagonal walk fills the grid), which is also why base 10 is “2-adic × 5-adic”.</li>
 </ul>
 
 <section class="reading">
@@ -473,42 +690,320 @@ same splitting for speed: RSA decryption is done mod $p$ and mod $q$ separately 
 </article>
 
 <script>
-/* ---------- multiplication by a, mod n, on a clock ---------- */
 (function () {
-  const ro = document.getElementById('clk-readout');
-  const aIn = document.getElementById('clk-a');
-  let n = 10, a = 3;
-  const gcd = (x, y) => { while (y) [x, y] = [y, x % y]; return x; };
-  const plot = new MN.Plot(document.getElementById('clk-canvas'), {
-    x: [-1.25, 1.25], y: [-1.18, 1.18], grid: false, axes: false,
-    draw(g) {
-      const k = g.h / g.w * (2.5 / 2.36);            // squash x so the circle stays round
-      const P = i => { const t = Math.PI / 2 - 2 * Math.PI * i / n; return [Math.cos(t) * k, Math.sin(t)]; };
-      const hit = new Array(n).fill(0);
-      for (let x = 0; x < n; x++) hit[(a * x) % n]++;
-      for (let x = 0; x < n; x++) {
-        const y = (a * x) % n;
-        if (y !== x) g.path([P(x), P(y)], { color: hit[y] > 1 ? 'accent' : 'blue', width: 1.4, alpha: 0.55 });
+  const gcd = (x, y) => { x = Math.abs(x); y = Math.abs(y); while (y) [x, y] = [y, x % y]; return x; };
+  const mod = (a, n) => ((a % n) + n) % n;
+  const isPrime = n => { if (n < 2) return false; for (let d = 2; d * d <= n; d++) if (n % d === 0) return false; return true; };
+  const phi = n => { let c = 0; for (let a = 1; a <= n; a++) if (gcd(a, n) === 1) c++; return c; };
+  const powmod = (a, e, n) => { let r = 1, b = mod(a, n); while (e > 0) { if (e & 1) r = r * b % n; b = b * b % n; e = Math.floor(e / 2); } return r; };
+  const hue = (v, n) => `hsl(${Math.round(30 + 300 * v / Math.max(1, n - 1))}, 55%, 62%)`;
+  // pixel-coordinate mode for grid-like figures: world units = CSS pixels, y downwards
+  const pixels = g => Object.assign(g.v, { x0: 0, x1: g.w, y0: g.h, y1: 0 });
+  const box = (g, x, y, w, h, fill, alpha = 1) => { const c = g.ctx; c.save(); c.globalAlpha = alpha; c.fillStyle = g.col(fill); c.fillRect(x, y, w, h); c.restore(); };
+  const outline = (g, x, y, w, h, color, width = 2) => { const c = g.ctx; c.save(); c.strokeStyle = g.col(color); c.lineWidth = width; c.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1); c.restore(); };
+
+  /* ---------- 1. the integers wound around n spokes ---------- */
+  (function () {
+    let n = 12;
+    const aIn = document.getElementById('sp-a'), ro = document.getElementById('sp-readout');
+    const plot = new MN.Plot(document.getElementById('sp-canvas'), {
+      x: [-1.2, 1.2], y: [-1.15, 1.15], grid: false, axes: false,
+      draw(g) {
+        const k = (g.h / g.w) * (2.4 / 2.3);
+        const a = Math.round(+aIn.value || 0), ra = mod(a, n);
+        const turns = 4, K = turns * n;
+        const P = (t, r) => { const th = Math.PI / 2 - 2 * Math.PI * t / n; return [Math.cos(th) * r * k, Math.sin(th) * r]; };
+        const R = t => 0.22 + 0.72 * t / K;
+        for (let s = 0; s < n; s++) {
+          g.path([P(s, 0.12), P(s, 1.0)], { color: s === ra ? 'accent' : 'grid', width: s === ra ? 2 : 1, alpha: s === ra ? 0.6 : 1 });
+          const [lx, ly] = P(s, 1.08);
+          g.text(lx, ly, String(s), { color: s === ra ? 'accent' : 'muted', size: 12, align: 'center', bold: s === ra });
+        }
+        const spiral = []; for (let t = 0; t <= K; t += 0.1) spiral.push(P(t, R(t)));
+        g.path(spiral, { color: 'axis', width: 1, alpha: 0.5 });
+        for (let t = 0; t < K; t++) {
+          const [x, y] = P(t, R(t)), on = mod(t, n) === ra;
+          g.points([[x, y]], { color: on ? 'accent' : 'blue', r: on ? 5 : 3 });
+          if (on || n <= 8) g.text(x, y, String(t), { color: on ? 'accent' : 'muted', size: on ? 12 : 10, dx: 7, dy: -7, bold: on });
+        }
+        if (a < 0 || a >= K) { const [x, y] = P(ra, R(ra)); g.circle(x, y, 9, { color: 'accent', hollow: true, width: 2 }); }
+      },
+    });
+    function update() {
+      const a = Math.round(+aIn.value || 0), ra = mod(a, n);
+      const same = [0, 1, 2, 3].map(j => ra + j * n);
+      ro.textContent = `${a} = ${Math.floor(a / n)}·${n} + ${ra}, so ${a} ≡ ${ra} (mod ${n}). Same spoke: …, ${ra - 2 * n}, ${ra - n}, ${same.join(', ')}, … (they differ by multiples of ${n})`;
+      plot.render();
+    }
+    MN.slider('#sp-n', v => { n = v; update(); });
+    aIn.addEventListener('input', update);
+  })();
+
+  /* ---------- 2. multiplication table mod n ---------- */
+  (function () {
+    let n = 10;
+    const ro = document.getElementById('mt-readout');
+    const plot = new MN.Plot(document.getElementById('mt-canvas'), {
+      grid: false, axes: false,
+      draw(g) {
+        pixels(g);
+        const pad = 26, cs = Math.floor(Math.min((g.w - 2 * pad) / n, (g.h - pad - 8) / n)), ox = Math.round((g.w - cs * n) / 2), oy = pad;
+        for (let a = 0; a < n; a++) {
+          const inv = gcd(a, n) === 1;
+          g.text(ox - 8, oy + a * cs + cs / 2, String(a), { color: inv ? 'green' : 'muted', align: 'right', size: 12, bold: inv });
+          g.text(ox + a * cs + cs / 2, oy - 10, String(a), { color: 'muted', align: 'center', size: 12 });
+          for (let b = 0; b < n; b++) {
+            const v = a * b % n, x = ox + b * cs, y = oy + a * cs;
+            const zd = v === 0 && a !== 0 && b !== 0;
+            box(g, x, y, cs, cs, v === 1 ? 'green' : zd ? 'accent' : 'axis', v === 1 ? 0.75 : zd ? 0.6 : (a === 0 || b === 0 ? 0.08 : 0.16));
+            outline(g, x, y, cs, cs, 'panel', 1);
+            if (cs >= 18) g.text(x + cs / 2, y + cs / 2, String(v), { color: v === 1 || zd ? 'panel' : 'ink', align: 'center', size: Math.min(13, cs * 0.5), bold: v === 1 || zd });
+          }
+        }
+      },
+    });
+    MN.slider('#mt-n', v => {
+      n = v;
+      const units = [], zds = [];
+      for (let a = 1; a < n; a++) (gcd(a, n) === 1 ? units : zds).push(a);
+      ro.textContent = `Invertible mod ${n} (a row with a 1): ${units.join(', ')}.  ` +
+        (zds.length ? `No inverse (share a factor with ${n}): ${zds.join(', ')}.` : `${n} is prime: every non-zero number has an inverse.`);
+      plot.render();
+    });
+  })();
+
+  /* ---------- 3. Euclid's algorithm as square-cutting ---------- */
+  (function () {
+    const aIn = document.getElementById('eu-a'), bIn = document.getElementById('eu-b'), ro = document.getElementById('eu-readout');
+    const COLORS = ['blue', 'accent', 'green', 'violet', 'pink', 'axis'];
+    let squares = [], A = 1, B = 1;
+    const plot = new MN.Plot(document.getElementById('eu-canvas'), {
+      grid: false, axes: false,
+      draw(g) {
+        pixels(g);
+        const s = Math.min((g.w - 20) / A, (g.h - 20) / B), ox = (g.w - A * s) / 2, oy = (g.h - B * s) / 2;
+        for (const q of squares) {
+          box(g, ox + q.x * s, oy + q.y * s, q.size * s, q.size * s, COLORS[q.step % COLORS.length], 0.45);
+          outline(g, ox + q.x * s, oy + q.y * s, q.size * s, q.size * s, 'panel', q.size * s > 4 ? 1.5 : 0.5);
+          if (q.size * s > 28) g.text(ox + (q.x + q.size / 2) * s, oy + (q.y + q.size / 2) * s, String(q.size), { align: 'center', size: Math.min(14, q.size * s / 3), color: 'ink' });
+        }
+        outline(g, ox, oy, A * s, B * s, 'ink', 1.5);
+      },
+    });
+    function update() {
+      let a = Math.max(1, Math.min(100000, Math.round(+aIn.value || 1))), b = Math.max(1, Math.min(100000, Math.round(+bIn.value || 1)));
+      A = Math.max(a, b); B = Math.min(a, b);
+      squares = []; const lines = [];
+      // rectangle [x, x+w] × [y, y+h]; cut squares off the long side
+      let x = 0, y = 0, w = A, h = B, step = 0;
+      while (w > 0 && h > 0 && squares.length < 4000) {
+        if (w >= h) { const q = Math.floor(w / h); for (let i = 0; i < q; i++) squares.push({ x: x + i * h, y, size: h, step }); lines.push(`${w} = ${q}·${h} + ${w % h}`); x += q * h; w -= q * h; }
+        else { const q = Math.floor(h / w); for (let i = 0; i < q; i++) squares.push({ x, y: y + i * w, size: w, step }); lines.push(`${h} = ${q}·${w} + ${h % w}`); y += q * w; h -= q * w; }
+        step++;
       }
-      for (let i = 0; i < n; i++) {
-        const [px, py] = P(i);
-        if (hit[i]) g.points([[px, py]], { color: hit[i] > 1 ? 'accent' : 'blue', r: 4.5 });
-        else g.circle(px, py, 5, { color: 'accent', hollow: true, width: 2 });
-        g.text(px * 1.13, py * 1.1, String(i), { color: 'muted', size: 12, align: 'center', dy: 4 });
+      ro.textContent = lines.slice(0, 8).join(';   ') + (lines.length > 8 ? ';   …' : '') + `   ⇒  gcd(${a}, ${b}) = ${gcd(a, b)}  (${lines.length} steps)`;
+      plot.render();
+    }
+    [aIn, bIn].forEach(el => el.addEventListener('input', update));
+    update();
+  })();
+
+  /* ---------- 4. factor trees with random splits ---------- */
+  (function () {
+    const nIn = document.getElementById('ft-n'), ro = document.getElementById('ft-readout');
+    let tree = null;
+    function build(n) {
+      const ds = []; for (let d = 2; d * d <= n; d++) if (n % d === 0) ds.push(d);
+      if (!ds.length) return { n, kids: null };
+      const d = ds[Math.floor(Math.random() * ds.length)];
+      const pair = Math.random() < 0.5 ? [d, n / d] : [n / d, d];
+      return { n, kids: pair.map(build) };
+    }
+    const leaves = t => t.kids ? t.kids.flatMap(leaves) : [t.n];
+    const depth = t => t.kids ? 1 + Math.max(...t.kids.map(depth)) : 0;
+    const plot = new MN.Plot(document.getElementById('ft-canvas'), {
+      grid: false, axes: false,
+      draw(g) {
+        if (!tree) return;
+        pixels(g);
+        const L = leaves(tree).length, D = depth(tree);
+        const dx = Math.min(70, (g.w - 40) / L), dy = Math.min(70, (g.h - 50) / Math.max(1, D));
+        const x0 = (g.w - dx * (L - 1)) / 2; let next = 0;
+        const place = (t, d) => {
+          if (!t.kids) { t.x = x0 + dx * next++; t.y = 24 + D * dy; return; }
+          t.kids.forEach(k => place(k, d + 1));
+          t.x = (t.kids[0].x + t.kids[1].x) / 2; t.y = 24 + d * dy;
+        };
+        place(tree, 0);
+        const drawT = t => {
+          if (t.kids) for (const k of t.kids) { g.path([[t.x, t.y + 9], [k.x, k.y - 9]], { color: 'axis', width: 1.5 }); drawT(k); }
+          const leaf = !t.kids;
+          g.text(t.x, t.y, String(t.n), { align: 'center', size: leaf ? 15 : 13, bold: leaf, color: leaf ? 'accent' : 'ink' });
+        };
+        drawT(tree);
+      },
+    });
+    function regrow() {
+      const n = Math.max(2, Math.min(1000000, Math.round(+nIn.value || 2)));
+      tree = build(n);
+      const ls = leaves(tree).sort((a, b) => a - b);
+      const counts = {}; ls.forEach(p => counts[p] = (counts[p] || 0) + 1);
+      const sup = e => e === 1 ? '' : String(e).split('').map(c => '⁰¹²³⁴⁵⁶⁷⁸⁹'[+c]).join('');
+      ro.textContent = ls.length === 1 ? `${n} is prime: it cannot be split.`
+        : `${n} = ${ls.join(' · ')} = ${Object.entries(counts).map(([p, e]) => p + sup(e)).join(' · ')}. Press “another tree”: different splits, same primes.`;
+      plot.render();
+    }
+    nIn.addEventListener('input', regrow);
+    document.getElementById('ft-again').addEventListener('click', regrow);
+    regrow();
+  })();
+
+  /* ---------- 5. multiplication by a, mod n, on a clock ---------- */
+  (function () {
+    const ro = document.getElementById('clk-readout'), aIn = document.getElementById('clk-a');
+    let n = 10, a = 3;
+    const plot = new MN.Plot(document.getElementById('clk-canvas'), {
+      x: [-1.25, 1.25], y: [-1.18, 1.18], grid: false, axes: false,
+      draw(g) {
+        const k = g.h / g.w * (2.5 / 2.36);
+        const P = i => { const t = Math.PI / 2 - 2 * Math.PI * i / n; return [Math.cos(t) * k, Math.sin(t)]; };
+        const hit = new Array(n).fill(0);
+        for (let x = 0; x < n; x++) hit[(a * x) % n]++;
+        for (let x = 0; x < n; x++) {
+          const y = (a * x) % n;
+          if (y !== x) g.path([P(x), P(y)], { color: hit[y] > 1 ? 'accent' : 'blue', width: 1.4, alpha: 0.55 });
+        }
+        for (let i = 0; i < n; i++) {
+          const [px, py] = P(i);
+          if (hit[i]) g.points([[px, py]], { color: hit[i] > 1 ? 'accent' : 'blue', r: 4.5 });
+          else g.circle(px, py, 5, { color: 'accent', hollow: true, width: 2 });
+          g.text(px * 1.13, py * 1.1, String(i), { color: 'muted', size: 12, align: 'center' });
+        }
+      },
+    });
+    function update() {
+      const d = gcd(a, n), inv = d === 1 ? [...Array(n).keys()].find(x => (a * x) % n === 1) : null;
+      ro.textContent = (d === 1
+        ? `gcd(${a}, ${n}) = 1: every point is hit once (a shuffle), so ${a} is invertible: ${a}⁻¹ ≡ ${inv} (mod ${n}).`
+        : `gcd(${a}, ${n}) = ${d}: only multiples of ${d} are hit, each ${d} times; ${a} has no inverse mod ${n}.`)
+        + (isPrime(n) ? `  ${n} is prime, so every a ≠ 0 shuffles.` : '');
+      plot.render();
+    }
+    MN.slider('#clk-n', v => { n = v; aIn.max = n - 1; if (a > n - 1) { a = n - 1; aIn.value = a; const o = document.querySelector('output[for="clk-a"]'); if (o) o.textContent = a; } update(); });
+    MN.slider('#clk-a', v => { a = Math.min(v, n - 1); update(); });
+  })();
+
+  /* ---------- 6. powers mod n ---------- */
+  (function () {
+    let n = 7;
+    const ro = document.getElementById('pw-readout');
+    const plot = new MN.Plot(document.getElementById('pw-canvas'), {
+      grid: false, axes: false,
+      draw(g) {
+        pixels(g);
+        const K = Math.max(n - 1, phi(n)), rows = n - 1;
+        const pad = 30, cs = Math.floor(Math.min((g.w - 2 * pad) / K, (g.h - pad - 8) / rows)), ox = Math.round((g.w - cs * K) / 2), oy = pad;
+        const f = phi(n);
+        g.text(ox - 8, oy - 14, 'a \\ k', { color: 'muted', size: 11, align: 'right' });
+        for (let k = 1; k <= K; k++) g.text(ox + (k - 1) * cs + cs / 2, oy - 10, String(k), { color: k === f ? 'ink' : 'muted', align: 'center', size: 11, bold: k === f });
+        for (let a = 1; a <= rows; a++) {
+          const unit = gcd(a, n) === 1;
+          g.text(ox - 8, oy + (a - 1) * cs + cs / 2, String(a), { color: unit ? 'ink' : 'muted', align: 'right', size: 11 });
+          for (let k = 1; k <= K; k++) {
+            const v = powmod(a, k, n), x = ox + (k - 1) * cs, y = oy + (a - 1) * cs;
+            box(g, x, y, cs, cs, v === 1 ? 'green' : v === 0 ? 'axis' : hue(v, n), v === 1 ? 0.85 : v === 0 ? 0.25 : 0.55);
+            outline(g, x, y, cs, cs, 'panel', 1);
+            if (cs >= 17) g.text(x + cs / 2, y + cs / 2, String(v), { align: 'center', size: Math.min(12, cs * 0.5), color: v === 1 ? 'panel' : 'ink', bold: v === 1 });
+          }
+        }
+        outline(g, ox + (f - 1) * cs - 1, oy - 2, cs + 2, rows * cs + 4, 'ink', 2);
+      },
+    });
+    MN.slider('#pw-n', v => {
+      n = v; const f = phi(n);
+      ro.textContent = isPrime(n)
+        ? `${n} is prime: φ(${n}) = ${n - 1}, and the outlined column k = ${n - 1} is all ones (Fermat).`
+        : `${n} is not prime: φ(${n}) = ${f}. In column k = ${f} the rows with gcd(a, ${n}) = 1 are 1 (Euler); rows sharing a factor with ${n} never reach 1.`;
+      plot.render();
+    });
+  })();
+
+  /* ---------- 7. toy RSA calculator ---------- */
+  (function () {
+    const P = [3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71];
+    const pS = document.getElementById('rsa-p'), qS = document.getElementById('rsa-q');
+    const eIn = document.getElementById('rsa-e'), mIn = document.getElementById('rsa-m'), tbl = document.getElementById('rsa-table');
+    for (const s of [pS, qS]) for (const p of P) s.add(new Option(p, p));
+    pS.value = 61; qS.value = 53;
+    const inv = (a, m) => { let [r0, r1, s0, s1] = [a, m, 1, 0]; while (r1) { const q = Math.floor(r0 / r1); [r0, r1] = [r1, r0 - q * r1]; [s0, s1] = [s1, s0 - q * s1]; } return r0 === 1 ? mod(s0, m) : null; };
+    function update() {
+      const p = +pS.value, q = +qS.value, e = Math.round(+eIn.value || 0), n = p * q, f = (p - 1) * (q - 1);
+      const m = Math.round(+mIn.value || 0), rows = [];
+      rows.push(['primes (secret)', `p = ${p}, q = ${q}`]);
+      rows.push(['public modulus n = p·q', String(n)]);
+      rows.push(['φ(n) = (p−1)(q−1) (secret)', `${p - 1} · ${q - 1} = ${f}`]);
+      if (p === q) rows.push(['⚠', 'p and q must be different primes']);
+      const d = inv(mod(e, f), f);
+      if (e < 2 || d === null) rows.push(['⚠ exponent e', `gcd(${e}, ${f}) = ${gcd(e, f)}: e must share no factor with φ(n). Try e = 3, 5, 7, 17, 65537…`]);
+      else {
+        rows.push(['public exponent e', String(e)]);
+        rows.push(['private d = e⁻¹ mod φ(n)', `${d}   (check: ${e}·${d} = ${e * d} = ${Math.floor(e * d / f)}·${f} + ${(e * d) % f})`]);
+        if (m < 0 || m >= n) rows.push(['⚠ message', `m must be between 0 and n − 1 = ${n - 1}`]);
+        else {
+          const c = powmod(m, e, n), back = powmod(c, d, n);
+          rows.push(['message m', String(m)]);
+          rows.push(['ciphertext c = mᵉ mod n', String(c)]);
+          rows.push(['decrypted cᵈ mod n', `${back} ${back === m ? '✓' : '✗'}`]);
+        }
       }
-    },
-  });
-  function update() {
-    const g = gcd(a, n), inv = g === 1 ? [...Array(n).keys()].find(x => (a * x) % n === 1) : null;
-    const prime = n > 1 && [...Array(n).keys()].slice(2).every(d => d * d > n || n % d);
-    ro.textContent = (g === 1
-      ? `gcd(${a}, ${n}) = 1: every point is hit once (a permutation), so ${a} is invertible: ${a}⁻¹ ≡ ${inv} (mod ${n}).`
-      : `gcd(${a}, ${n}) = ${g}: only multiples of ${g} are hit, each ${g} times; ${a} has no inverse mod ${n}.`)
-      + (prime ? `  ${n} is prime, so every a ≠ 0 is invertible.` : '');
-    plot.render();
-  }
-  MN.slider('#clk-n', v => { n = v; aIn.max = n - 1; if (a > n - 1) { a = n - 1; aIn.value = a; aIn.dispatchEvent(new Event('input')); } update(); }, v => String(v));
-  MN.slider('#clk-a', v => { a = Math.min(v, n - 1); update(); }, v => String(v));
+      tbl.innerHTML = rows.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join('');
+    }
+    [pS, qS, eIn, mIn].forEach(el => el.addEventListener('input', update));
+    update();
+  })();
+
+  /* ---------- 8. Chinese remainder grid ---------- */
+  (function () {
+    let R = 3, C = 5, X = 14;
+    const ro = document.getElementById('crt-readout'), xIn = document.getElementById('crt-x');
+    const plot = new MN.Plot(document.getElementById('crt-canvas'), {
+      grid: false, axes: false,
+      draw(g) {
+        pixels(g);
+        const pad = 28, cs = Math.floor(Math.min((g.w - 2 * pad) / C, (g.h - pad - 10) / R, 64)), ox = Math.round((g.w - cs * C) / 2), oy = pad;
+        const cell = {};
+        for (let x = 0; x <= X; x++) { const key = (x % R) + ',' + (x % C); (cell[key] = cell[key] || []).push(x); }
+        for (let c = 0; c < C; c++) g.text(ox + c * cs + cs / 2, oy - 12, `${c}`, { color: 'muted', align: 'center', size: 11 });
+        for (let r = 0; r < R; r++) {
+          g.text(ox - 8, oy + r * cs + cs / 2, `${r}`, { color: 'muted', align: 'right', size: 11 });
+          for (let c = 0; c < C; c++) {
+            const xs = cell[r + ',' + c], x = ox + c * cs, y = oy + r * cs;
+            const cur = xs && xs.includes(X);
+            box(g, x, y, cs, cs, cur ? 'accent' : xs ? 'blue' : 'axis', cur ? 0.7 : xs ? 0.3 : 0.08);
+            outline(g, x, y, cs, cs, 'panel', 1.5);
+            if (xs) g.text(x + cs / 2, y + cs / 2, xs.join(','), { align: 'center', size: Math.min(13, cs / Math.max(2.2, xs.join(',').length * 0.55)), color: 'ink', bold: cur });
+          }
+        }
+        // the walk, as short diagonal steps (wrap-arounds are not drawn)
+        for (let x = 0; x < X; x++) {
+          const r1 = x % R, c1 = x % C, r2 = (x + 1) % R, c2 = (x + 1) % C;
+          if (r2 === r1 + 1 && c2 === c1 + 1)
+            g.path([[ox + c1 * cs + cs * 0.72, oy + r1 * cs + cs * 0.72], [ox + c2 * cs + cs * 0.28, oy + r2 * cs + cs * 0.28]], { color: 'ink', width: 1, alpha: 0.35 });
+        }
+      },
+    });
+    function update() {
+      const d = gcd(R, C), L = R * C / d;
+      xIn.max = 2 * R * C; if (X > +xIn.max) X = +xIn.max;
+      ro.textContent = `x = ${X} → (x mod ${R}, x mod ${C}) = (${X % R}, ${X % C}).  ` + (d === 1
+        ? `gcd(${R}, ${C}) = 1: the numbers 0…${R * C - 1} fill all ${R * C} cells, one each; then it repeats.`
+        : `gcd(${R}, ${C}) = ${d}: the walk repeats after ${L} steps and only ever reaches ${L} of the ${R * C} cells.`);
+      plot.render();
+    }
+    MN.slider('#crt-a', v => { R = v; update(); });
+    MN.slider('#crt-b', v => { C = v; update(); });
+    MN.slider('#crt-x', v => { X = v; update(); });
+  })();
 })();
 </script>
 </body>

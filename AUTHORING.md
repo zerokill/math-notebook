@@ -61,10 +61,21 @@ Exercise ids are stored in the reader's progress: **never rename an existing exe
 
 ```
 intro paragraph (why this matters, what you will be able to do)
-<h2> sections, each: idea → box(es) → figure → exercises
+<h2> sections, one main idea each:
+    explanation: the concept → how it works → worked examples (prose first, boxes for the precise statements)
+    figure: at least one visualisation per main idea, always visible, inside the explanation
+    box history (optional): 2–5 sentences on who/when/why it was invented, inline where it fits
+    <div class="tryit"> 1–4 exercises for this section </div>
 <h2 id="summary">Summary</h2>   bullet list
 <section class="reading"> <h2 id="reading">Further reading</h2> … </section>   REQUIRED
 ```
+
+**Explanation first, then practice.** A lesson should read well even if the reader skips every exercise:
+the explanation carries the ideas, the examples and the pictures. Never hide a visualisation or a key fact
+inside an exercise's hint, reveal or solution; exercises check and deepen what was explained, they do not
+replace the explanation. Figures should be interactive where that gives insight (a slider for n, an input for
+your own number) and are referred to in the text ("in the figure, set n = 10 …"). Give each section's exercises
+a `<div class="tryit">` at its end; a predict exercise may come just before the explanation it sets up.
 
 **Further reading is required on every page.** Point to specific chapters or sections of the books
 in `library.html` (add a book there when you cite a new one), plus free online material where it is good.

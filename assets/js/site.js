@@ -277,7 +277,7 @@
     hints.forEach((x, i) => x.prepend(h('span', { class: 'label' }, `Hint ${i + 1}`)));
     if (hintB) hintB.onclick = () => { hintN++; api.set({ hints: hintN }); paintHints(); };
     paintHints();
-    el.append(...hints, h('div', { class: 'answer-row' }, input, check, hintB, reveal), type === 'text' ? null : preview, fb);
+    el.append(...[...hints, h('div', { class: 'answer-row' }, input, check, hintB, reveal), type === 'text' ? null : preview, fb].filter(Boolean));
     if (explain) el.append(explain);
     if (st.answer) input.value = st.answer;
 
@@ -496,7 +496,7 @@
     const solBox = solution ? h('div', { class: 'solution', hidden: true },
       h('span', { class: 'label' }, 'Solution'), h('pre', {}, solution),
       h('button', { onclick: () => { ta.value = solution; save(); fit(); } }, 'Copy into editor')) : null;
-    el.append(ta, h('div', { class: 'ex-actions' }, runB, checkB, resetB, solB, h('span', { class: 'grow' }), status), out, solBox);
+    el.append(...[ta, h('div', { class: 'ex-actions' }, runB, checkB, resetB, solB, h('span', { class: 'grow' }), status), out, solBox].filter(Boolean));
     requestAnimationFrame(fit);
     let tSave = 0;
     const save = () => { clearTimeout(tSave); tSave = setTimeout(() => ls.set(CODE_KEY, ta.value), 300); };

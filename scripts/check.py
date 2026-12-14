@@ -177,6 +177,10 @@ def browser_checks(pages: list[Path], labs: bool) -> None:
             page.on("console", lambda m: problems.append(f"console {m.type}: {m.text}") if m.type in ("error", "warning") else None)
             page.goto(base + rel, wait_until="networkidle")
             page.wait_for_timeout(300)
+            stray = page.evaluate("""() => { const w = document.createTreeWalker(document.querySelector('article') || document.body, NodeFilter.SHOW_TEXT);
+                const bad = []; while (w.nextNode()) { const t = w.currentNode.nodeValue.trim(); if (t === 'null' || t === 'undefined' || t === '[object Object]' || t === '[object HTMLDivElement]') bad.push(t); } return bad; }""")
+            if stray:
+                problems.append(f"stray text node(s) rendered: {stray[:3]} (a null/undefined appended to the DOM?)")
             if page.locator(".katex-error").count():
                 for t in page.locator(".katex-error").all_inner_texts()[:5]:
                     problems.append(f"KaTeX error near: {t[:80]}")
