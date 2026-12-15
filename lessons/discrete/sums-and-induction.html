@@ -171,7 +171,14 @@ $$
 <ul>
   <li>for $0 &lt; r &lt; 1$ the sums climb steadily towards the line;</li>
   <li>for $-1 &lt; r &lt; 0$ the terms alternate in sign, so the sums zig-zag around the line, closing in on it;</li>
-  <li>for $|r| \ge 1$ they run away. Yet the formula $\frac{1}{1-r}$ still produces a perfectly good number.</li>
+  <li>for $r \ge 1$ the terms never shrink, so the sums grow without bound: $S_n = n$ for $r = 1$, and $S_n = \frac{r^n - 1}{r - 1}$ grows like $r^n$ for $r &gt; 1$;</li>
+  <li>for $r = -1$ they flip between 1 and 0 forever, and for $r &lt; -1$ they swing back and forth with growing size.</li>
+</ul>
+<p>So the series converges <em>exactly</em> when $|r| &lt; 1$; note it is $|r|$, not $r$, since $r = -2$ fails too. The finite formula $S_n = \frac{1 - r^n}{1 - r}$ holds for every $r \ne 1$;
+only the step “$r^n \to 0$” needs $|r| &lt; 1$. Yet for $|r| \ge 1$ the formula $\frac{1}{1-r}$ still produces a perfectly good number:</p>
+<ul>
+  <li>$r = -1$ gives $1 - 1 + 1 - 1 + \cdots \overset{?}{=} \frac12$: the average of the values 1 and 0 the sums flip between;</li>
+  <li>$r = 2$ gives $1 + 2 + 4 + \cdots \overset{?}{=} -1$ (see the box below).</li>
 </ul>
 
 <figure class="fig">
@@ -180,7 +187,7 @@ $$
     <span id="geo-readout"></span>
   </div>
   <canvas id="geo-canvas" style="height:300px"></canvas>
-  <figcaption>Dots: partial sums $S_1,\dots,S_{40}$. Dashed line: $1/(1-r)$. For $|r| \ge 1$ the dots run away, but the formula still gives a number.</figcaption>
+  <figcaption>Dots: partial sums $S_1,\dots,S_{40}$. Dashed line: $1/(1-r)$. For $|r| \ge 1$ the dots never settle (they grow, or swing), but the formula still gives a number.</figcaption>
 </figure>
 
 <div class="box eng">
